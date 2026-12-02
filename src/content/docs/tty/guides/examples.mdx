@@ -22,7 +22,11 @@ deno run examples/keyboard/index.ts
 ```
 
 <Aside type="note">
-Requires **Deno**. Run all commands from the repository root (`tty/`), not from inside `examples/`. If you cloned without `--recurse-submodules`, run `git submodule update --init` before `make`. To use **Node >= 22** instead, install the examples' one dependency first with `npm install --no-save effection`, then run `node examples/keyboard/index.ts`.
+Requires **Deno**. Run all commands from the repository root (`tty/`), not from inside `examples/`. If you cloned without `--recurse-submodules`, run `git submodule update --init` before `make`.
+
+The keyboard, text input, cursor, and 2048 demos detect your terminal, so Deno asks to read environment variables and files when they start. Answer `A` to allow it, or add `--allow-env --allow-read` to the command.
+
+To use **Node >= 22** instead, install the examples' dependencies first with `npm install --no-save effection hueful @sinclair/typebox`, then run `node examples/keyboard/index.ts`. The transitions and 2048 demos use Deno's own APIs, so they only run in Deno.
 </Aside>
 
 ## Which demo should I run?
@@ -31,12 +35,13 @@ Requires **Deno**. Run all commands from the repository root (`tty/`), not from 
 |---|---|---|
 | [Keyboard](#keyboard) | Wire up input, pointer hover, and terminal modes | [`createInput`](/docs/tty/api/input), [`settings`](/docs/tty/api/settings), [`render` pointer option](/docs/tty/api/term) |
 | [Text input](#text-input) | Build a text field with a real cursor | [`text` `caret`](/docs/tty/api/ops#caret), [`createInput`](/docs/tty/api/input) |
+| [Cursor](#cursor) | Change the mouse pointer's shape over elements | [`open` `cursor`](/docs/tty/api/ops#pointer-shape), [`detectTerminal`](/docs/tty/api/terminfo) |
 | [Transitions](#transitions) | Animate layout and color between frames | [`open` transitions](/docs/tty/api/ops), [`animating`](/docs/tty/api/term) |
 | [Inline regions](#inline-regions) | Draw animated output in scrollback, not full-screen | [`render` line mode](/docs/tty/api/term), [`DSR`](/docs/tty/api/termcodes) |
 | [2048](#2048) | See everything combined in a real app | ops, term, input, settings |
 | [Diff](#diff) | Highlight per-glyph in a layout | [`text` `bg`](/docs/tty/api/ops) |
 
-**Suggested order:** keyboard → text input → transitions → inline regions → 2048. Diff is a focused layout exercise you can skip until you need it.
+**Suggested order:** keyboard → text input → transitions → inline regions → 2048. Cursor and diff are focused demos you can skip until you need them.
 
 ## Keyboard
 
@@ -53,7 +58,7 @@ This is the best first demo. It shows the full loop most apps follow:
 3. Parse stdin through [`createInput`](/docs/tty/api/input) and dispatch events
 4. Revert settings on exit
 
-Type on the keyboard to see decoded key events. Move the mouse to see hover styles. Clay handles hit testing, so you don't need manual coordinate math.
+Type on the keyboard to see decoded key events. Move the mouse to see hover styles, and the pointer turns into a hand over the keys if your terminal supports [pointer shapes](#cursor). Clay handles hit testing, so you don't need manual coordinate math.
 
 ![Keyboard events demo](/docs/assets/tty/keyboard-key-events.gif)
 
@@ -74,6 +79,22 @@ It shows how little a text input needs on top of the keyboard loop:
 1. Keep the value and the cursor position as plain state
 2. Update both from [`createInput`](/docs/tty/api/input) key events, counting positions in code points
 3. Render the value with [`text(value, { caret })`](/docs/tty/api/ops#caret), and the renderer places and shows the cursor
+
+## Cursor
+
+[`examples/cursor/index.ts`](https://github.com/bombshell-dev/tty/blob/main/examples/cursor/index.ts)
+
+```bash
+deno run examples/cursor/index.ts
+```
+
+A grid of tiles, each with a different [`cursor`](/docs/tty/api/ops#pointer-shape). Hover one and the mouse pointer takes that shape. Hold the button down on the grab tile and the pointer stays a closed hand anywhere on screen until you let go. The status line shows whether your terminal supports pointer shapes.
+
+Pointer shapes work without any setup in ghostty, kitty, foot, and xterm 367 or later. If your terminal can change the pointer but isn't detected, start the demo with `TTY_POINTER_SHAPES=1` to turn support on by hand. The keyboard, text input, and 2048 demos read the same variable:
+
+```bash
+TTY_POINTER_SHAPES=1 deno run examples/cursor/index.ts
+```
 
 ## Transitions
 
@@ -113,7 +134,7 @@ Reach for this pattern when you want live output inside a regular CLI workflow (
 deno run examples/2048/index.ts
 ```
 
-A complete game combining transitions, keyboard focus, pointer clicks, live resize, and an fps counter. Good reference once you understand the basics.
+A complete game combining transitions, keyboard focus, pointer clicks and shapes, and an fps counter. It handles live resize by passing the new size to [`term.update()`](/docs/tty/api/term#termupdateevents). Good reference once you understand the basics.
 
 **Controls:** arrows or `wasd` to move · `Tab`/`Shift+Tab` for focus · `Enter`/`Space` to activate · `n` new game · `u` undo · `q` or `Ctrl+C` to quit
 
