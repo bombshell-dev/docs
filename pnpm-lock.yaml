@@ -18,8 +18,8 @@ importers:
         specifier: ^0.8.0
         version: 0.8.0
       '@bomb.sh/tty':
-        specifier: ^0.9.0
-        version: 0.9.0
+        specifier: ^0.11.0
+        version: 0.11.0
       '@clack/core':
         specifier: ^1.6.0
         version: 1.6.0
@@ -244,8 +244,8 @@ packages:
     resolution: {integrity: sha512-9Y0fA76+dlFL8aRf8PVfgXrI0qHr4GQrLLv09E75tGRqCtCI5+E/ZzLnyTGJMo/j4CzYt44c4jdXDLv+m9/g9g==}
     engines: {node: '>= 20'}
 
-  '@bomb.sh/tty@0.9.0':
-    resolution: {integrity: sha512-1fX9lgwdc+kGRQeVEYwv7cJb5i855ysvB/TMCC3/wnnjMiKLZjWew6LLnsAMq4pLzkweivYw+zwYNZRUVhjoBA==}
+  '@bomb.sh/tty@0.11.0':
+    resolution: {integrity: sha512-FKjci6DLh0ci0ILpYw62iAS8vPfz5nkVNFg7x927L7vcIVKxFKwwh3MfHF5so12O5Lri+9MR/WSta0aYvSlyxg==}
     engines: {node: '>= 22'}
 
   '@braintree/sanitize-url@7.1.2':
@@ -2280,6 +2280,9 @@ packages:
   http-cache-semantics@4.3.0:
     resolution: {integrity: sha512-M5t5LlJpS1UHMjvwRQVdFHvPISGeLAxNcrWuJkeGh0KxsqCHZ1O3NXZU/8x7cD0BDcGW8kapxMKTvwlqrNkHkA==}
 
+  hueful@0.8.1:
+    resolution: {integrity: sha512-5JmU/74TAKM9BCRcwY046VImUb6dhvrsB2kvj5eEJ1eaCKu6EPPxtONF/kueY9PdzYgUz3g5zrrj+YENz2xy3A==}
+
   i18next@26.7.1:
     resolution: {integrity: sha512-cX+3RRVczel/V2kCMTACckSGSpqgtWYEA6beXNYVms7dOQiHojdPYHD26lT4IKimNeoGWrLvtPgjftbRvmZJVw==}
     peerDependencies:
@@ -3540,7 +3543,9 @@ snapshots:
     dependencies:
       '@standard-schema/spec': 1.1.0
 
-  '@bomb.sh/tty@0.9.0': {}
+  '@bomb.sh/tty@0.11.0':
+    dependencies:
+      hueful: 0.8.1
 
   '@braintree/sanitize-url@7.1.2': {}
 
@@ -5503,6 +5508,8 @@ snapshots:
   html-whitespace-sensitive-tag-names@3.0.1: {}
 
   http-cache-semantics@4.3.0: {}
+
+  hueful@0.8.1: {}
 
   i18next@26.7.1(typescript@5.8.2):
     optionalDependencies:

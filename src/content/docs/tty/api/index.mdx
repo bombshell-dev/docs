@@ -7,7 +7,7 @@ description: Overview of the @bomb.sh/tty public API
 
 ```ts twoslash
 import {
-  open, text, close, snapshot, rgba, fit, grow, percent, fixed,
+  open, text, close, rgba, fit, grow, percent, fixed,
   createTerm,
   createInput,
   settings, alternateBuffer, cursor, mouseTracking,
@@ -38,7 +38,7 @@ The module split mirrors the zero-I/O [architecture](/docs/tty/basics/getting-st
 
 ## Deno-only exports
 
-The Deno source tree includes `@bomb.sh/tty/validate` with runtime op validation (`validate`, `assert`, `validated`). This subpath is not in the published npm `exports` map for v0.8.0.
+The Deno source tree includes `@bomb.sh/tty/validate` with runtime op validation (`validate`, `assert`, `validated`). The npm package doesn't include this subpath, so you can only import it from Deno.
 
 ## Next steps
 

@@ -108,6 +108,8 @@ async function main() {
 | `errors` | `ClayError[]` | Layout errors from Clay |
 | `animating` | `boolean` | `true` when transitions are still running |
 
+The next `render()` reuses the memory behind `output`, so write it to stdout right away. If you need to keep it, copy it with `output.slice()`.
+
 ### RenderInfo.get(id)
 
 Returns element bounds for a given id, or `undefined` if not found:
@@ -125,6 +127,50 @@ async function main() {
   let bounds = info.get("root")?.bounds;
 }
 ```
+
+Once another frame renders, `get()` on this result returns `undefined` for every id, and so does `get()` for an element the last frame left out.
+
+### Reusing part of a frame
+
+Some parts of a screen barely change, like a header or a sidebar. Every element in a render result comes with a `replay` op. Put that op in the next frame where the element was, and the renderer reuses the element and everything inside it instead of packing it again:
+
+```ts twoslash
+import process from "node:process";
+import { close, createTerm, grow, open, text } from "@bomb.sh/tty";
+import type { Op } from "@bomb.sh/tty";
+
+async function main() {
+  let term = await createTerm({ width: 80, height: 24 });
+
+  let header: Op[] = [
+    open("header", { layout: { width: grow() } }),
+    text("My App"),
+    close(),
+  ];
+
+  function frame(status: string) {
+    let result = term.render([
+      open("root", {
+        layout: { width: grow(), height: grow(), direction: "ttb" },
+      }),
+      ...header,
+      text(status),
+      close(),
+    ]);
+    process.stdout.write(result.output);
+    header = [result.info.get("header")!.replay];
+  }
+
+  frame("Loading...");
+  frame("Ready");
+}
+```
+
+The first frame builds the header from its ops. Every frame after that replays it.
+
+A replay only lasts until the next render, even one that writes nothing. Use an old one and the element silently disappears from the frame. That's why the example takes a fresh replay from each result. Resizing with [`update()`](#termupdateevents) doesn't expire a replay you already have, but `info.get()` on the older result returns `undefined` after a resize, so take the replay before you call `update()`.
+
+The replayed element is laid out again in the new frame, so it adapts to a new terminal size and still gets pointer events.
 
 ### PointerEvent
 
@@ -148,10 +194,11 @@ Layout errors include a `type` and `message`. Known error types:
 - `INTERNAL_ERROR`
 - `UNBALANCED_OPEN_CLOSE`
 - `CLIP_DEPTH_EXCEEDED`
+- `COMBINING_MARKS_EXCEEDED`, when a cell gets more than 8 combining marks, such as accents. The extra marks are dropped
 
-## term.update(options)
+## term.update(events)
 
-Resizes the renderer in place. Call it when the terminal changes size instead of creating a new `Term`, which would load the WebAssembly module again:
+When the terminal changes size, tell the renderer with `update()`. Don't create a new `Term`, because that loads the WebAssembly module again:
 
 ```ts twoslash
 import process from "node:process";
@@ -173,10 +220,13 @@ async function main() {
   }
 
   process.stdout.on("resize", () => {
-    term.update({
-      width: process.stdout.columns,
-      height: process.stdout.rows,
-    });
+    term.update([
+      {
+        type: "resize",
+        width: process.stdout.columns,
+        height: process.stdout.rows,
+      },
+    ]);
     process.stdout.write("\x1b[2J");
     frame();
   });
@@ -185,21 +235,14 @@ async function main() {
 }
 ```
 
-`update()` takes one of two forms:
+`update()` takes an array of [input events](/docs/tty/api/input#event-types) and returns nothing. It reads `resize` events, plus the capability events a terminal sends when you query what it supports, and skips everything else. That means you can pass it the whole `events` array from `input.scan()`.
 
-| Option | Type | Description |
-|---|---|---|
-| `{ width, height }` | `number`, `number` | The new size in columns and rows |
-| `{ events }` | `Array<{ type: string }>` | A list of events. Only `{ type: "resize", width, height }` events are read, and the last one wins |
+Nothing reaches the screen until you render again. After a real size change, the next frame redraws every cell. An update to the size the renderer already has changes nothing.
 
-`update()` is synchronous. After a real size change, the next `render()` redraws every cell. An update to the same size changes nothing.
-
-`update()` does not clear the screen. When the terminal shrinks, cells outside the new size stay visible, so clear the screen before the next frame, as the example does with `\x1b[2J`.
-
-`update()` also empties the `output` of earlier renders. Write each frame's output before you call `update()`, or copy it with `output.slice()`.
+`update()` doesn't clear the screen either. When the terminal shrinks, cells outside the new size stay visible, so clear the screen before the next frame, as the example does with `\x1b[2J`.
 
 <Aside type="note">
-In 0.9.0, the [input parser](/docs/tty/api/input) does not produce `resize` events. Build them from your runtime's resize signal, such as `process.stdout`'s `"resize"` event in Node or `SIGWINCH` in Deno.
+As of 0.11.0, the [input parser](/docs/tty/api/input) doesn't produce `resize` events. Build them from your runtime's resize signal, such as `process.stdout`'s `"resize"` event in Node or `SIGWINCH` in Deno.
 </Aside>
 
 ## Frame loop with transitions
@@ -238,11 +281,9 @@ The module exports a type for each shape on this page:
 |---|---|
 | `Term` | What `createTerm()` returns |
 | `TermOptions` | The options of `createTerm()`, `width` and `height` |
-| `UpdateOptions` | The options of `update()`, in either form |
-| `TermResizeEvent` | A `{ type: "resize", width, height }` event that `update()` reads |
 | `RenderOptions`, `RenderResult` | The options and the result of `render()` |
 | `RenderInfo` | The `info` lookup in a render result |
-| `ElementInfo` | What `info.get(id)` returns, `{ bounds }` |
+| `ElementInfo` | What `info.get(id)` returns, `{ bounds, replay }` |
 | `BoundingBox` | An element's `bounds`, with `x`, `y`, `width`, and `height` |
 | `PointerEvent`, `ClayError` | The entries of `events` and `errors` |
 
