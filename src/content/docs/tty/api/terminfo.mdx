@@ -1,0 +1,134 @@
+---
+title: Terminal info
+description: Find out what the user's terminal supports with @bomb.sh/tty
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Terminals don't all support the same things. Some can repaint a whole frame at once, some let you change the mouse pointer, and they send different bytes for the same key. `detectTerminal()` finds out what the user's terminal can do. You hand the result to the renderer and the input parser, and they adapt.
+
+## detectTerminal(options?)
+
+```ts twoslash
+import process from "node:process";
+import { createInput, createTerm, detectTerminal } from "@bomb.sh/tty";
+
+async function main() {
+  let terminfo = await detectTerminal();
+
+  let term = await createTerm({
+    width: process.stdout.columns,
+    height: process.stdout.rows,
+    terminfo,
+  });
+  let input = await createInput({ terminfo });
+}
+```
+
+`detectTerminal()` reads the terminal's terminfo entry, the file your system keeps to describe each kind of terminal. It also checks the environment variables `COLORTERM` and `TMUX`. It never writes to the terminal.
+
+It doesn't fail when it can't find an entry, for example when `TERM` is unset or names a terminal your system doesn't know. You get a baseline instead: 256 colors, no true color, and none of the optional features.
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `term` | `string` | `env.TERM` | The terminal name to look up |
+| `env` | `Record<string, string \| undefined>` | `process.env` | Where to read `TERM`, `TERMINFO`, `TERMINFO_DIRS`, `HOME`, and `COLORTERM` from. Handy in tests |
+| `entry` | `Uint8Array` | | A compiled terminfo entry to use instead of looking one up |
+| `signal` | `AbortSignal` | | Stops the lookup. An aborted lookup resolves to the baseline |
+
+The one way to make it reject is an `entry` bigger than `MAX_TERMINFO_ENTRY` (32768 bytes), which throws a `RangeError`.
+
+### What you get back
+
+A frozen `TerminalInfo` with three fields. `capabilities` holds what detection found. `probe` holds the bytes that [ask the terminal](#asking-the-terminal) directly. `keys` holds the terminal's key sequences for `createInput()`, and you never need to read it yourself.
+
+| Capability | Type | Description |
+|---|---|---|
+| `colors` | `number` | How many colors the entry lists. 256 without an entry |
+| `trueColor` | `boolean` | 24-bit color. Set when `COLORTERM` is `truecolor` or `24bit`, or when the entry says so |
+| `syncOutput` | `boolean` | The terminal can show a frame all at once. Set by the entry, or when running inside tmux |
+| `pointerShape` | `boolean` | The terminal can change the mouse pointer's shape. Set for ghostty, kitty, foot, and xterm 367 or later |
+| `altScreen` | `boolean` | The terminal has an alternate screen |
+| `styledUnderline` | `boolean` | Curly and colored underlines |
+| `bce`, `autoMargin`, `xenl` | `boolean` | Low-level terminfo flags for how the terminal erases and wraps |
+
+## Asking the terminal
+
+A terminfo entry is only a first guess. `xterm-256color` describes hundreds of different terminals, so the entry rarely knows about newer features. `probe` is a batch of questions for the terminal itself. Write it to stdout after you switch stdin to raw mode, and the answers come back on stdin. `scan()` turns each answer into a `capability` event, and `term.update()` takes them in:
+
+```ts twoslash
+import process from "node:process";
+import { createInput, createTerm, detectTerminal } from "@bomb.sh/tty";
+
+async function main() {
+  let terminfo = await detectTerminal();
+  let term = await createTerm({
+    width: process.stdout.columns,
+    height: process.stdout.rows,
+    terminfo,
+  });
+  let input = await createInput({ terminfo });
+
+  process.stdin.setRawMode(true);
+  process.stdin.on("data", (buf) => {
+    let { events } = input.scan(new Uint8Array(buf));
+    term.update(events);
+    // then handle keys and mouse events, and render
+  });
+
+  process.stdout.write(terminfo.probe);
+}
+```
+
+`term.update()` skips key and mouse events, so you can pass it everything `scan()` returns. A terminal only answers the questions it understands, so some capabilities may never arrive. The ones that do can show up after you've drawn a few frames. Each answer takes effect on the next render.
+
+An answer always beats the guess from detection. If you're inside tmux, detection turns `syncOutput` on, but if the terminal then answers that it doesn't support it, `syncOutput` goes back to `false`.
+
+| Event `key` | `value` | Updates in `term.capabilities` |
+|---|---|---|
+| `foreground-color`, `background-color`, `cursor-color` | `{ r, g, b }`, each 0 to 255 | `theme.foreground`, `theme.background`, `theme.cursor` |
+| `colordepth` | `"truecolor"`, `"256"`, or `"16"` | `trueColor` |
+| `sync-output` | `boolean` | `syncOutput` |
+| `pointer-shape` | `boolean` | `pointerShape` |
+| `kitty-keyboard` | `boolean` | `kittyKeyboard` |
+| `kitty-graphics` | `boolean` | `kittyGraphics` |
+
+## term.capabilities
+
+`term.capabilities` is what the renderer currently knows: detection's guess plus every answer so far. It's a frozen copy, so read it again when you need the latest. Without a `terminfo` option, `createTerm()` starts from the same baseline that `detectTerminal()` falls back to.
+
+You can use it to fit your UI to the user's terminal. The background color, for example, tells you whether they use a light or a dark theme:
+
+```ts twoslash
+import type { Term } from "@bomb.sh/tty";
+
+function isDarkTheme(term: Term): boolean | undefined {
+  let bg = term.capabilities.theme.background;
+  if (!bg) return undefined;
+  return (bg.r + bg.g + bg.b) / 3 < 128;
+}
+```
+
+`theme` stays empty until the terminal answers the probe, and some terminals never do, so have a default ready.
+
+<Aside type="note">
+As of 0.11.0, the renderer acts on only two capabilities. With `syncOutput`, it wraps each full-screen frame so the terminal shows it all at once, without tearing. Line mode is never wrapped. With `pointerShape`, it changes the shape of the mouse pointer. Everything else is there for your app to read. The renderer writes 24-bit colors even when `trueColor` is `false`.
+</Aside>
+
+## Types
+
+| Type | Describes |
+|---|---|
+| `TerminalInfo` | What `detectTerminal()` returns |
+| `DetectOptions` | The options of `detectTerminal()` |
+| `Capabilities` | What detection found, in `TerminalInfo.capabilities` |
+| `RuntimeCapabilities` | `term.capabilities`: everything in `Capabilities`, plus `kittyKeyboard`, `kittyGraphics`, and `theme` |
+| `CapabilityEvent` | A terminal's answer, as `scan()` returns it |
+| `ColorDepth` | The `value` of a `colordepth` event |
+| `Rgb` | A color as `{ r, g, b }` |
+| `KeyTable` | The raw bytes in `TerminalInfo.keys` |
+
+## Next steps
+
+- [Term API](/docs/tty/api/term) (rendering with what you detected)
+- [Input API](/docs/tty/api/input) (reading the terminal's answers)

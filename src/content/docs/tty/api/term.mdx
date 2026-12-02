@@ -23,8 +23,9 @@ async function main() {
 |---|---|---|
 | `width` | `number` | Terminal width in columns |
 | `height` | `number` | Terminal height in rows |
+| `terminfo` | `TerminalInfo` | What [`detectTerminal()`](/docs/tty/api/terminfo) returns. Without it, the renderer assumes a 256-color terminal with no optional features |
 
-Returns a `Term` with a `render()` method and an `update()` method.
+Returns a `Term` with a `render()` method, an `update()` method, and the [`capabilities`](/docs/tty/api/terminfo#termcapabilities) the renderer knows about.
 
 ## term.render(ops, options?)
 
@@ -235,7 +236,7 @@ async function main() {
 }
 ```
 
-`update()` takes an array of [input events](/docs/tty/api/input#event-types) and returns nothing. It reads `resize` events, plus the capability events a terminal sends when you query what it supports, and skips everything else. That means you can pass it the whole `events` array from `input.scan()`.
+`update()` takes an array of [input events](/docs/tty/api/input#event-types) and returns nothing. It reads `resize` events, plus the [capability events](/docs/tty/api/terminfo#asking-the-terminal) a terminal sends when you ask what it supports, and skips everything else. That means you can pass it the whole `events` array from `input.scan()`.
 
 Nothing reaches the screen until you render again. After a real size change, the next frame redraws every cell. An update to the size the renderer already has changes nothing.
 
@@ -280,7 +281,7 @@ The module exports a type for each shape on this page:
 | Type | Describes |
 |---|---|
 | `Term` | What `createTerm()` returns |
-| `TermOptions` | The options of `createTerm()`, `width` and `height` |
+| `TermOptions` | The options of `createTerm()` |
 | `RenderOptions`, `RenderResult` | The options and the result of `render()` |
 | `RenderInfo` | The `info` lookup in a render result |
 | `ElementInfo` | What `info.get(id)` returns, `{ bounds, replay }` |

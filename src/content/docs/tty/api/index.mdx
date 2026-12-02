@@ -3,13 +3,14 @@ title: API Overview
 description: Overview of the @bomb.sh/tty public API
 ---
 
-`@bomb.sh/tty` exports five modules from a single entry point. Everything is available from `@bomb.sh/tty`:
+`@bomb.sh/tty` exports six modules from a single entry point. Everything is available from `@bomb.sh/tty`:
 
 ```ts twoslash
 import {
   open, text, close, rgba, fit, grow, percent, fixed,
   createTerm,
   createInput,
+  detectTerminal,
   settings, alternateBuffer, cursor, mouseTracking,
 } from "@bomb.sh/tty";
 ```
@@ -23,16 +24,17 @@ The module split mirrors the zero-I/O [architecture](/docs/tty/basics/getting-st
 | [Ops](/docs/tty/api/ops) | UI directive builders: `open`, `text`, `close`, sizing, colors, transitions |
 | [Term](/docs/tty/api/term) | Renderer: `createTerm`, `render`, pointer events, layout info |
 | [Input](/docs/tty/api/input) | Input parser: `createInput`, `scan`, keyboard/mouse/resize events |
+| [Terminal info](/docs/tty/api/terminfo) | Terminal detection: `detectTerminal`, capabilities, probing the terminal |
 | [Settings](/docs/tty/api/settings) | Terminal mode helpers: alternate buffer, cursor, mouse tracking |
 | [Termcodes](/docs/tty/api/termcodes) | Low-level ANSI escape sequence bytes |
 
 ## Typical app structure
 
 1. Apply [settings](/docs/tty/api/settings) to stdout (alternate buffer, cursor, mouse)
-2. Create a [term](/docs/tty/api/term) and [input](/docs/tty/api/input) instance
-3. Set stdin to raw mode
+2. [Detect the terminal](/docs/tty/api/terminfo), then create a [term](/docs/tty/api/term) and [input](/docs/tty/api/input) instance with what you found
+3. Set stdin to raw mode and write the [probe](/docs/tty/api/terminfo#asking-the-terminal)
 4. On each frame: build [ops](/docs/tty/api/ops) → `term.render()` → write `output`
-5. On stdin data: `input.scan()` → handle events
+5. On stdin data: `input.scan()` → pass the events to `term.update()` → handle events
 6. If `renderResult.animating`, schedule another frame
 7. On exit: revert settings and restore terminal state
 
