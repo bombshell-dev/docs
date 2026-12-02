@@ -5,23 +5,15 @@ description: Learn how to get started with Clack
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
-Clack is a modern, flexible and powerful CLI library that helps you build beautiful command-line interfaces with ease. It provides a set of high-level components and low-level primitives that make it simple to create interactive command-line applications.
+Clack gives your command-line tool interactive prompts: text input, selects, confirms, spinners, and the rest of what a setup wizard needs. It comes as two packages. `@clack/prompts` has ready-made prompts with Clack's look, and `@clack/core` has the unstyled building blocks for when you want to draw your own.
 
-## Features
+## What you get
 
-- 🎨 Beautiful, modern UI components
-- 🎯 Type-safe with full TypeScript support
-- 🎭 Customizable styling and theming
-- 🎮 Interactive prompts and menus
-- 🎪 Progressive disclosure
-- 🎭 Form validation
-- 🎯 Error handling
-- 🎨 Consistent styling
-- 📦 ESM-first distribution
+Every prompt is typed, so TypeScript knows the shape of each answer. Users can back out with Ctrl+C or Escape, and the prompt then resolves to a symbol you check with `isCancel()`. Validation, placeholders, and default values are built in. When you have several questions in a row, `group()` runs them in order and collects the answers into one object.
 
 ## Installation
 
-You can install Clack using npm, pnpm, Yarn, or Deno:
+Install `@clack/prompts` with your package manager:
 
 <Tabs>
 	<TabItem label="npm" icon="seti:npm">
@@ -50,19 +42,27 @@ You can install Clack using npm, pnpm, Yarn, or Deno:
 
 ## Quick Start
 
-Here's a simple example to get you started:
+This asks for a name and a framework, then checks before doing anything:
 
 ```ts twoslash
-import { text, select, confirm, isCancel } from '@clack/prompts';
+import {
+  cancel,
+  confirm,
+  isCancel,
+  select,
+  text,
+} from '@clack/prompts';
 
 async function main() {
-  // Get user's name
   const name = await text({
     message: 'What is your name?',
     placeholder: 'John Doe',
-  }) as string;
+  });
+  if (isCancel(name)) {
+    cancel('Operation cancelled');
+    process.exit(0);
+  }
 
-  // Get user's preferred framework
   const framework = await select({
     message: 'Choose a framework:',
     options: [
@@ -71,16 +71,18 @@ async function main() {
       { value: 'svelte', label: 'Svelte' },
     ],
   });
-
   if (isCancel(framework)) {
-    console.log('Operation cancelled');
+    cancel('Operation cancelled');
     process.exit(0);
   }
 
-  // Confirm the selection
   const shouldProceed = await confirm({
     message: `Create a ${framework} project for ${name}?`,
   });
+  if (isCancel(shouldProceed)) {
+    cancel('Operation cancelled');
+    process.exit(0);
+  }
 
   if (shouldProceed) {
     console.log('Creating project...');
@@ -88,34 +90,36 @@ async function main() {
 }
 ```
 
-## Core Concepts
+Check every answer with `isCancel()` before you use it. The cancel symbol is truthy, so a cancelled `confirm` would otherwise pass the `if (shouldProceed)` check.
 
-### High-Level Components
+## What's included
 
-Clack provides several high-level components that make it easy to build interactive CLIs:
+Prompts that ask for input:
 
-- `text()` - For text input with validation
-- `multiline()` - For multi-line text input
-- `password()` - For secure password input with masking
-- `select()` - For selection menus
-- `selectKey()` - For choosing an option by pressing its key
-- `confirm()` - For yes/no confirmations
-- `multiselect()` - For multiple selections
-- `groupMultiselect()` - For grouped multiple selections
-- `autocomplete()` - For searchable selection menus
-- `path()` - For file/directory path selection with autocomplete
-- `date()` - For structured date entry (YMD / MDY / DMY)
-- `note()` - For displaying information
-- `box()` - For boxed text display
-- `spinner()` - For loading states
-- `progress()` - For progress bar display
-- `tasks()` - For sequential task execution
-- `taskLog()` - For log output that clears on success
-- `stream` - For multi-line streamed output (async iterators, readable streams)
+- `text()` for a line of text, with validation
+- `multiline()` for several lines of text
+- `password()` for input that's masked as you type
+- `select()` to pick one option from a list
+- `selectKey()` to pick an option by pressing its key
+- `confirm()` for a yes or no answer
+- `multiselect()` to pick several options
+- `groupMultiselect()` to pick several options from groups
+- `autocomplete()` to filter a long list by typing
+- `path()` to pick a file or folder, with completion
+- `date()` to enter a date in year, month, and day parts (YMD, MDY, or DMY)
 
-### Low-Level Primitives
+Helpers that show output:
 
-For more control, you can use the low-level primitives:
+- `note()` and `box()` for a block of information
+- `spinner()` while something is loading
+- `progress()` for a progress bar
+- `tasks()` to run several steps in order
+- `taskLog()` for log output that's cleared when the task succeeds
+- `stream` for output that arrives over time, from async iterators or readable streams
+
+## Building your own prompt
+
+When none of these fit, `@clack/core` has the same prompts with no styling. You write `render()`, and the class handles keys, state, and cancelling:
 
 ```ts twoslash
 import { TextPrompt, isCancel } from '@clack/core';
@@ -134,21 +138,13 @@ if (isCancel(name)) {
 
 `isCancel()` checks for the `CANCEL_SYMBOL` sentinel, which `@clack/core` also exports if you need to return it from a custom prompt (@clack/core v1.5.0).
 
-## Next Steps
+## TypeScript
 
-1. Check out our [Examples](/docs/clack/guides/examples) for more practical use cases
-2. Learn about [Best Practices](/docs/clack/guides/best-practices) for building CLIs
-3. Explore the [API Reference](/docs/clack/packages/prompts) for detailed documentation
-4. Join our [Discord community](https://bomb.sh/chat) for support and discussions
-
-## TypeScript Support
-
-Clack is built with TypeScript and provides full type safety. All components and primitives are properly typed, making it easy to catch errors at compile time.
+Clack is written in TypeScript, so each prompt's options and answer are typed. Here `validate` receives the current input, and returning a string shows it as the error message:
 
 ```ts twoslash
 import { text } from '@clack/prompts';
 
-// TypeScript will ensure the validation function returns the correct type
 const age = await text({
   message: 'Enter your age:',
   validate: (value) => {
@@ -161,6 +157,13 @@ const age = await text({
 });
 ```
 
+## Next Steps
+
+1. Try the [examples](/docs/clack/guides/examples), where the basic ones run in your browser
+2. Read the [best practices](/docs/clack/guides/best-practices) for building CLIs
+3. Look up every option in the [prompts reference](/docs/clack/packages/prompts)
+4. Ask questions in our [Discord community](https://bomb.sh/chat)
+
 ## Contributing
 
-We welcome contributions! Please check out our [Contributing Guide](https://github.com/bombshell-dev/clack/blob/main/CONTRIBUTING.md) for the process for submitting pull requests, and follow our [Code of Conduct](https://github.com/bombshell-dev/.github/blob/main/CODE_OF_CONDUCT.md).
+Contributions are welcome. The [contributing guide](https://github.com/bombshell-dev/clack/blob/main/CONTRIBUTING.md) explains how to open a pull request, and everyone involved follows the [code of conduct](https://github.com/bombshell-dev/.github/blob/main/CODE_OF_CONDUCT.md).
