@@ -58,7 +58,7 @@ async function main() {
 
 ### Pointer detection
 
-Pass pointer state to get hit-testing events alongside output:
+Pass pointer state to get hit-testing events alongside output. The renderer also uses it to change the [pointer's shape](/docs/tty/api/ops#pointer-shape):
 
 ```ts twoslash
 import {

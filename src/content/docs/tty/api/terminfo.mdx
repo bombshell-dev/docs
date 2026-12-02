@@ -112,7 +112,7 @@ function isDarkTheme(term: Term): boolean | undefined {
 `theme` stays empty until the terminal answers the probe, and some terminals never do, so have a default ready.
 
 <Aside type="note">
-As of 0.11.0, the renderer acts on only two capabilities. With `syncOutput`, it wraps each full-screen frame so the terminal shows it all at once, without tearing. Line mode is never wrapped. With `pointerShape`, it changes the shape of the mouse pointer. Everything else is there for your app to read. The renderer writes 24-bit colors even when `trueColor` is `false`.
+As of 0.11.0, the renderer acts on only two capabilities. With `syncOutput`, it wraps each full-screen frame so the terminal shows it all at once, without tearing. Line mode is never wrapped. With `pointerShape`, it changes the shape of the mouse pointer for elements that set [`cursor`](/docs/tty/api/ops#pointer-shape). Everything else is there for your app to read. The renderer writes 24-bit colors even when `trueColor` is `false`.
 </Aside>
 
 ## Types
