@@ -53,6 +53,7 @@ Opens a layout element. Every element needs a unique string `id` for pointer hit
 | `cornerRadius` | `{ tl?, tr?, bl?, br? }` | Rounded corners |
 | `border` | `{ color, bg?, left?, right?, top?, bottom? }` | Border sides (number or `{ width, color?, bg? }`). Each side reserves its width inside the element, in addition to `padding` |
 | `clip` | `{ horizontal?, vertical? }` | Clip overflowing content |
+| `cursor` | `PointerShape` | The mouse pointer's shape over this element. See [Pointer shape](#pointer-shape) |
 
 ### Floating
 
@@ -121,6 +122,47 @@ open("sidebar", {
 | `interactive` | `boolean` | Allow interaction during transition |
 
 Transition properties: `"x"`, `"y"`, `"position"`, `"width"`, `"height"`, `"size"`, `"bg"`, `"overlay"`, `"borderColor"`, `"borderWidth"`, `"all"`.
+
+### Pointer shape
+
+`cursor` changes the mouse pointer while it's over the element, the same way CSS's `cursor` property does in a browser:
+
+```ts twoslash
+import { close, open, text } from "@bomb.sh/tty";
+
+let ops = [
+  open("link", { cursor: "pointer" }),
+  text("Read the docs"),
+  close(),
+  open("search", { cursor: "text" }),
+  text("Search..."),
+  close(),
+];
+```
+
+The names come from CSS too: `pointer`, `text`, `grab`, `not-allowed`, `ew-resize`, and the rest of the 32 in `PointerShape`. TypeScript rejects anything else.
+
+An element without `cursor` takes its parent's shape, so the innermost element with one wins. Where no element sets a shape, the pointer goes back to `default`.
+
+The shape only changes when all of this is true:
+
+- You pass [`pointer`](/docs/tty/api/term#pointer-detection) to `term.render()`, so the renderer knows where the mouse is. That needs [`mouseTracking()`](/docs/tty/api/settings#mousetracking) turned on.
+- The terminal supports it, which means `term.capabilities.pointerShape` is `true`. See [Terminal info](/docs/tty/api/terminfo).
+- You write the render's `output`. The shape change is part of it.
+
+Detection turns `pointerShape` on for ghostty, kitty, foot, and xterm 367 or later. Other terminals get it if they answer the [probe](/docs/tty/api/terminfo#asking-the-terminal). A few can change the shape but never answer, so if you know the user's terminal can, turn it on yourself:
+
+```ts twoslash
+import type { Term } from "@bomb.sh/tty";
+
+function enablePointerShapes(term: Term) {
+  term.update([
+    { type: "capability", key: "pointer-shape", value: true },
+  ]);
+}
+```
+
+Before your app exits, render once without `pointer` and write the output. That puts the pointer back to `default`, so the user's terminal isn't left with your app's shape. Turning `pointerShape` off with `term.update()` doesn't reset it.
 
 ## text(content, props?)
 
@@ -246,6 +288,7 @@ The module exports a type for each kind of op and prop:
 | `SizingAxis` | A `width` or `height` value, such as `grow()` or `fixed(20)` |
 | `BorderSide` | One side of a `border` |
 | `Color` | A color field's value: a CSS color string or a number from `rgba()` |
+| `PointerShape` | The names `cursor` accepts |
 | `Transition`, `TransitionProperty`, `Easing` | The `transition` prop and its values |
 | `AttachPoint`, `AttachTo`, `PointerCaptureMode`, `ClipTo` | The values of the `floating` props |
 
