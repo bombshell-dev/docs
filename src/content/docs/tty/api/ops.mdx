@@ -10,7 +10,7 @@ The ops module provides builders for describing terminal UI as a flat array of d
 ## Building a frame
 
 ```ts twoslash
-import { close, open, rgba, text, grow } from "@bomb.sh/tty";
+import { close, open, text, grow } from "@bomb.sh/tty";
 
 let ops = [
   open("root", {
@@ -18,7 +18,7 @@ let ops = [
   }),
   open("panel", {
     border: {
-      color: rgba(0, 255, 0),
+      color: "lime",
       left: 1, right: 1, top: 1, bottom: 1,
     },
     cornerRadius: { tl: 1, tr: 1, bl: 1, br: 1 },
@@ -49,7 +49,7 @@ Opens a layout element. Every element needs a unique string `id` for pointer hit
 
 | Property | Type | Description |
 |---|---|---|
-| `bg` | `number` | Background color (packed RGBA via `rgba()`) |
+| `bg` | `Color` | Background color. See [Colors](#colors) |
 | `cornerRadius` | `{ tl?, tr?, bl?, br? }` | Rounded corners |
 | `border` | `{ color, bg?, left?, right?, top?, bottom? }` | Border sides (number or `{ width, color?, bg? }`). Each side reserves its width inside the element, in addition to `padding` |
 | `clip` | `{ horizontal?, vertical? }` | Clip overflowing content |
@@ -128,8 +128,8 @@ Renders a text node inside the current open element.
 
 | Property | Type | Description |
 |---|---|---|
-| `color` | `number` | Foreground color |
-| `bg` | `number` | Background color |
+| `color` | `Color` | Text color. See [Colors](#colors) |
+| `bg` | `Color` | Background color |
 | `fontSize` | `number` | Font size |
 | `fontId` | `number` | Font identifier |
 | `wrap` | `number` | Wrap width |
@@ -170,7 +170,32 @@ Here the cursor lands between `he` and `llo`, inside the border.
 
 Closes the current open element. Ops must be properly nested. Every `open` needs a matching `close`.
 
-## rgba(r, g, b, a?)
+## Colors
+
+Every color field takes a CSS color string or a number from `rgba()`. That's `bg` on elements and text, `color` on text, and the colors in `border`:
+
+```ts twoslash
+import { open, rgba } from "@bomb.sh/tty";
+
+open("box", { bg: "#1e1e28" });
+open("box", { bg: "rebeccapurple" });
+open("box", { bg: "oklch(70% 0.15 200)" });
+open("box", { bg: rgba(30, 30, 40) });
+```
+
+A string can be:
+
+- A hex color: `#rgb`, `#rgba`, `#rrggbb`, or `#rrggbbaa`
+- Any CSS named color, or `transparent`. Case doesn't matter
+- One of `rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()`, or `oklch()`
+
+`lab()` and `oklch()` can describe colors outside sRGB, the range a terminal can show. tty clips each red, green, and blue channel back into that range, which can shift the color a little.
+
+When you write the color inline, TypeScript catches typos before you run anything. That covers a misspelled name, the wrong number of hex digits, and an unknown function. The error doesn't name the typo, though. `bg: "rebeccapurpel"` fails with `Type 'string' is not assignable to type 'never'`, and it points at `bg`. If you see that on a color field, check the spelling first.
+
+A color held in a `string` variable, say one read from a config file, skips that check. If it turns out not to be a color, `render()` throws `TypeError: invalid color: "..."`.
+
+### rgba(r, g, b, a?)
 
 Packs an RGBA color into a 32-bit integer. Alpha defaults to 255.
 
@@ -220,6 +245,7 @@ The module exports a type for each kind of op and prop:
 | `OpenElement`, `CloseElement`, `Text` | The ops `open()`, `close()`, and `text()` return |
 | `SizingAxis` | A `width` or `height` value, such as `grow()` or `fixed(20)` |
 | `BorderSide` | One side of a `border` |
+| `Color` | A color field's value: a CSS color string or a number from `rgba()` |
 | `Transition`, `TransitionProperty`, `Easing` | The `transition` prop and its values |
 | `AttachPoint`, `AttachTo`, `PointerCaptureMode`, `ClipTo` | The values of the `floating` props |
 
