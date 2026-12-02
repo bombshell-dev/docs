@@ -5,7 +5,7 @@ description: Learn through practical examples of using Clack
 
 import WebContainer from '/src/components/WebContainer/WebContainer.astro';
 
-This guide provides practical examples of using Clack in different scenarios.
+Each example is a complete script you can copy into a project. The basic ones run in your browser, so you can try them before you install anything.
 
 ## Basic Examples
 
@@ -33,8 +33,7 @@ const name = await text({
   placeholder: 'John Doe',
 });
 
-// isCancel is a TypeScript type guard that checks if the result is a symbol
-// If true, TypeScript knows name is a symbol in this block
+// After this check, TypeScript knows name is a string
 if (isCancel(name)) {
   console.log('Operation cancelled');
   process.exit(0);
@@ -743,7 +742,7 @@ async function collectUserData(): Promise<UserData | null> {
 }
 ```
 
-## New Features Examples
+## More prompts and helpers
 
 ### Date picker
 
@@ -771,7 +770,7 @@ async function pickReleaseDate() {
 
 ### Select by key
 
-Compact menus where each choice is bound to a key:
+A short menu where each choice has its own key:
 
 ```ts twoslash
 import { selectKey, isCancel } from '@clack/prompts';
@@ -794,7 +793,7 @@ async function confirmDestructive() {
 
 ### Path Selection
 
-The `path` prompt provides file system navigation with autocomplete:
+`path` suggests files and folders as the user types:
 
 ```ts twoslash
 import { path, isCancel } from '@clack/prompts';
@@ -821,11 +820,11 @@ async function selectConfigFile() {
 }
 ```
 
-With `directory: true`, only folders appear in suggestions; with an existing directory as `initialValue`, **Enter** submits that folder directly (v1.2.0). Press **Tab** to complete the focused suggestion, then type `/` and press Tab again to descend into it (v1.8.0).
+With `directory: true`, only folders appear in suggestions. With an existing directory as `initialValue`, Enter submits that folder directly (v1.2.0). Press Tab to complete the focused suggestion, then type `/` and press Tab again to descend into it (v1.8.0).
 
 ### Autocomplete Tab: placeholder and completion
 
-When the search box is empty and `placeholder` is set, **Tab** inserts the placeholder string—useful for default tokens:
+When the search box is empty and `placeholder` is set, Tab inserts the placeholder. That makes the placeholder work as a default search:
 
 ```ts twoslash
 import { autocomplete, isCancel } from '@clack/prompts';
@@ -848,7 +847,7 @@ async function pickWithDefaultQuery() {
 }
 ```
 
-With `completeOnTab: true`, **Tab** fills the input with the focused option instead, and the footer shows a `Tab: complete` hint. Single-select only; `path()` enables it by default (v1.8.0):
+With `completeOnTab: true`, Tab fills the input with the focused option instead, and the footer shows a `Tab: complete` hint. It only works for single select, and `path()` turns it on by default (v1.8.0):
 
 ```ts twoslash
 import { autocomplete, isCancel } from '@clack/prompts';
@@ -873,7 +872,7 @@ async function pickBranch() {
 
 ### Progress Bar
 
-Display progress for long-running operations:
+Show how far along a long operation is:
 
 ```ts twoslash
 import { progress, intro, outro } from '@clack/prompts';
@@ -904,7 +903,7 @@ async function downloadFiles() {
 
 ### Spinner with Cancellation Handling
 
-Handle graceful cancellation with the new spinner API:
+Set `cancelMessage`, `errorMessage`, and `onCancel` to control what happens when the user presses Ctrl+C, and check `isCancelled` before you finish:
 
 ```ts twoslash
 import { spinner, confirm, isCancel } from '@clack/prompts';
@@ -953,7 +952,7 @@ async function longRunningTask() {
 
 ### Task Log with Groups
 
-Organize complex operations into groups:
+Split a long operation into named groups of log output:
 
 ```ts twoslash
 import { taskLog, intro, outro } from '@clack/prompts';

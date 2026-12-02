@@ -3,13 +3,13 @@ title: Best Practices
 description: Learn the best practices for using Clack effectively
 ---
 
-This guide covers recommended practices and patterns for using Clack effectively in your applications.
+These patterns keep a prompt flow predictable for the people using it. Most of them come down to two habits: check every answer for cancel, and validate input before your code uses it.
 
 ## General Guidelines
 
-### 1. Error Handling
+### Error Handling
 
-Always handle potential errors and cancellations:
+Check every answer with `isCancel()` before you use it. Wrap the rest of the flow in `try`/`catch` so a failure in your own code exits with a non-zero status:
 
 ```ts twoslash
 import { text, isCancel } from '@clack/prompts';
@@ -31,14 +31,13 @@ try {
 }
 ```
 
-### 2. Input Validation
+### Input Validation
 
-Implement proper validation for user inputs:
+Pass `validate` to reject bad input before the prompt resolves. Return a string to show it as the error, or `undefined` to accept the value:
 
 ```ts twoslash
 import { text } from '@clack/prompts';
 
-// Define validation function outside for reusability
 function validateAge(value: string | undefined): string | undefined {
   if (!value) return 'Please enter a value';
   const num = parseInt(value);
@@ -53,14 +52,14 @@ const age = await text({
 });
 ```
 
-Validators can be asynchronous (v1.8.0). Return a `Promise` to check against a remote source; the prompt blocks input and shows a validating state until it settles:
+Validators can also be async (v1.8.0), for example to check a name against a server. While the promise is pending, the prompt shows a validating state and ignores input:
 
 ```ts twoslash
 import { text } from '@clack/prompts';
 
 declare function fetchTakenNames(): Promise<string[]>;
 
-async function validateProjectName(value: string | undefined): Promise<string | undefined> {
+async function validateProjectName(value: string | undefined) {
   if (!value) return 'Please enter a name';
   const taken = await fetchTakenNames();
   if (taken.includes(value)) return `"${value}" is already taken`;
@@ -73,7 +72,7 @@ const projectName = await text({
 });
 ```
 
-A [Standard Schema](https://github.com/standard-schema/standard-schema) can be used, for example using [Arktype](https://arktype.io/):
+You can also pass a [Standard Schema](https://github.com/standard-schema/standard-schema), such as one from [Arktype](https://arktype.io/):
 
 ```ts twoslash
 import { text } from '@clack/prompts';
@@ -81,15 +80,15 @@ import { type } from 'arktype';
 
 const name = await text({
   message: 'Enter your name (letters only)',
-  validate: type('string.alpha').describe('Name can only contain letters'),
+  validate: type('string.alpha').describe('Use letters only'),
 });
 ```
 
 Async schemas work the same way (v1.8.0): a schema whose validation returns a `Promise`, such as an Arktype or Zod async refinement, is awaited before the prompt resolves.
 
-### 3. Consistent Messaging
+### Consistent Messaging
 
-Use clear and consistent messaging across your prompts:
+Write each message as a full question, and keep option labels in the same style:
 
 ```ts twoslash
 import { select, isCancel } from '@clack/prompts';
@@ -118,14 +117,13 @@ const quickAction = await select({
 });
 ```
 
-### 4. Progressive Disclosure
+### Progressive Disclosure
 
-Break complex interactions into smaller, manageable steps:
+Ask follow-up questions only when an earlier answer needs them:
 
 ```ts twoslash
 import { select, isCancel } from '@clack/prompts';
 
-// First, get the project type
 const projectType = await select({
   message: 'Select project type:',
   options: [
@@ -139,7 +137,6 @@ if (isCancel(projectType)) {
   process.exit(0);
 }
 
-// Then, get specific details based on the type
 if (projectType === 'web') {
   const framework = await select({
     message: 'Choose a framework:',
@@ -148,17 +145,23 @@ if (projectType === 'web') {
       { value: 'vue', label: 'Vue' },
     ],
   });
+
+  if (isCancel(framework)) {
+    console.log('Operation cancelled');
+    process.exit(0);
+  }
 }
 ```
 
-### 5. Default Values
+### Default Values
 
-Provide sensible defaults when appropriate:
+When there's an obvious answer, offer it as a default. On `text`, `defaultValue` is what the prompt returns when the user presses Enter on an empty input, and `placeholder` shows it greyed out. On `select`, `initialValue` sets which option starts focused.
+
+If you also pass `validate`, let empty input through. Validation runs before the default is applied, so a validator that rejects empty input makes the default impossible to pick:
 
 ```ts twoslash
 import { text, select, isCancel } from '@clack/prompts';
 
-// Define types for better type safety
 interface ProjectConfig {
   name: string;
   type: 'web' | 'cli';
@@ -166,17 +169,19 @@ interface ProjectConfig {
   port?: number;
 }
 
-// Define validation functions
-function validateProjectName(value: string | undefined): string | undefined {
-  if (!value || value.length === 0) return 'Name is required';
-  if (!/^[a-z0-9-]+$/.test(value)) return 'Name can only contain lowercase letters, numbers, and hyphens';
+function validateProjectName(value: string | undefined) {
+  if (!value) return undefined;
+  if (!/^[a-z0-9-]+$/.test(value)) {
+    return 'Use lowercase letters, numbers, and hyphens';
+  }
   return undefined;
 }
 
-// Collect project configuration with type safety
 async function collectProjectConfig(): Promise<ProjectConfig> {
   const name = await text({
     message: 'Project name:',
+    placeholder: 'my-app',
+    defaultValue: 'my-app',
     validate: validateProjectName,
   });
 
@@ -224,67 +229,11 @@ async function collectProjectConfig(): Promise<ProjectConfig> {
 }
 ```
 
-## Performance Considerations
-
-### 1. Batch Operations
-
-When dealing with multiple prompts, consider using `Promise.all` for parallel execution:
-
-```ts twoslash
-import { text } from '@clack/prompts';
-
-const [userName, userEmail, userAge] = await Promise.all([
-  text({ message: 'Name:' }),
-  text({ message: 'Email:' }),
-  text({ message: 'Age:' }),
-]);
-```
-
-### 2. Lazy Loading
-
-Load prompts only when needed:
-
-```ts twoslash
-import { select, isCancel } from '@clack/prompts';
-
-// Mock function for demonstration
-async function loadWebPrompts() {
-  // This simulates loading web-specific prompts
-  return {
-    setupWebProject: async () => {
-      // Implementation would go here
-      return true;
-    }
-  };
-}
-
-async function setupProject() {
-  const projectType = await select({
-    message: 'Project type:',
-    options: [
-      { value: 'web', label: 'Web Application' },
-      { value: 'cli', label: 'CLI Tool' },
-    ],
-  });
-
-  if (isCancel(projectType)) {
-    console.log('Operation cancelled');
-    process.exit(0);
-  }
-
-  // Only load web-specific prompts if needed
-  if (projectType === 'web') {
-    const { setupWebProject } = await loadWebPrompts();
-    await setupWebProject();
-  }
-}
-```
-
 ## Accessibility
 
-### 1. Clear Labels
+### Clear Labels
 
-Use descriptive labels for options:
+Use labels that make sense on their own:
 
 ```ts twoslash
 import { select, isCancel } from '@clack/prompts';
@@ -313,9 +262,9 @@ const mode = await select({
 });
 ```
 
-### 2. Helpful Error Messages
+### Helpful Error Messages
 
-Provide clear error messages that guide users to correct input:
+Say what's wrong and what to enter instead:
 
 ```ts twoslash
 import { text } from '@clack/prompts';
@@ -326,17 +275,17 @@ const serverPort = await text({
     if (!value) return 'Please enter a value';
     const num = parseInt(value);
     if (isNaN(num)) return 'Please enter a valid number';
-    if (num < 1 || num > 65535) return 'Port must be between 1 and 65535';
+    if (num < 1 || num > 65535) return 'Use 1 to 65535';
     return undefined;
   },
 });
-``` 
+```
 
 ## Advanced Patterns
 
-### 1. Conditional Prompts
+### Conditional Prompts
 
-Use conditional logic to show relevant prompts:
+Skip questions that don't apply. Here, SQLite doesn't need a host or port:
 
 ```ts twoslash
 import { text, select, isCancel } from '@clack/prompts';
@@ -382,10 +331,10 @@ async function setupDatabase() {
       message: 'Database port:',
       defaultValue: dbType === 'postgres' ? '5432' : '3306',
       validate: (value) => {
-        if (!value) return 'Please enter a value';
+        if (!value) return undefined;
         const num = parseInt(value);
         if (isNaN(num)) return 'Please enter a valid number';
-        if (num < 1 || num > 65535) return 'Port must be between 1 and 65535';
+        if (num < 1 || num > 65535) return 'Use 1 to 65535';
         return undefined;
       },
     });
@@ -403,9 +352,9 @@ async function setupDatabase() {
 }
 ```
 
-### 2. Reusable Prompt Functions
+### Reusable Prompt Functions
 
-Create reusable functions for common prompt patterns:
+If you ask the same question in several places, wrap it in a function:
 
 ```ts twoslash
 import { text, select, isCancel } from '@clack/prompts';
@@ -415,10 +364,10 @@ async function promptForPort(defaultPort: string) {
     message: 'Enter port number:',
     defaultValue: defaultPort,
     validate: (value) => {
-      if (!value) return 'Please enter a value';
+      if (!value) return undefined;
       const num = parseInt(value);
       if (isNaN(num)) return 'Please enter a valid number';
-      if (num < 1 || num > 65535) return 'Port must be between 1 and 65535';
+      if (num < 1 || num > 65535) return 'Use 1 to 65535';
       return undefined;
     },
   });
@@ -431,7 +380,6 @@ async function promptForPort(defaultPort: string) {
   return parseInt(port);
 }
 
-// Use the reusable function
 const serverPort = await promptForPort('3000');
 const dbPort = await promptForPort('5432');
 ```
