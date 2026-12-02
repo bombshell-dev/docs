@@ -170,24 +170,6 @@ Here the cursor lands between `he` and `llo`, inside the border.
 
 Closes the current open element. Ops must be properly nested. Every `open` needs a matching `close`.
 
-## snapshot(ops)
-
-Pre-packs an op array into a reusable snapshot op. Useful when part of the UI is static across frames.
-
-```ts twoslash
-import { close, open, snapshot, text, grow } from "@bomb.sh/tty";
-
-let chrome = snapshot([
-  open("header", {
-    layout: { width: grow(), height: { type: "fixed", value: 1 } },
-  }),
-  text("My App"),
-  close(),
-]);
-
-// Each frame: [chrome, ...dynamicOps]
-```
-
 ## rgba(r, g, b, a?)
 
 Packs an RGBA color into a 32-bit integer. Alpha defaults to 255.

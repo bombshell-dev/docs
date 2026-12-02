@@ -24,7 +24,7 @@ async function main() {
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `escLatency` | `number` | `25` | Milliseconds to wait before resolving a lone ESC as the Escape key |
-| `terminfo` | `Uint8Array` | xterm defaults | Compiled terminfo binary for terminal-specific sequences |
+| `terminfo` | `TerminalInfo` | xterm defaults | What `detectTerminal()` returns. The parser learns the key sequences of the user's terminal from it |
 
 <Aside type="note">
 Lower `escLatency` feels snappier but risks misinterpreting multi-byte sequences on slow connections. Vim's `ttimeoutlen` defaults to 100ms; ncurses `ESCDELAY` defaults to 1000ms.
@@ -128,7 +128,7 @@ Mouse events include `x` and `y` coordinates (0-based) and optional modifiers. P
 
 | Type | Description |
 |---|---|
-| `resize` | Terminal resized, with `{ width, height }`. Declared in the types, but the 0.9.0 parser never emits it. See [`term.update()`](/docs/tty/api/term#termupdateoptions) |
+| `resize` | Terminal resized, with `{ width, height }`. Declared in the types, but the 0.11.0 parser never emits it. See [`term.update()`](/docs/tty/api/term#termupdateevents) |
 | `cursor` | DSR cursor position report. Returns `{ row, column }` (1-based) |
 
 Pointer events (`pointerenter`, `pointerleave`, `pointerclick`) are produced by the [renderer](/docs/tty/api/term), not the input parser.
