@@ -5,7 +5,7 @@ description: Learn how to get started with @bomb.sh/tty
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
-`@bomb.sh/tty` is a low-level, platform-independent terminal renderer and event parser for JavaScript. Use it directly to build full-screen or inline terminal UIs, or as the foundation for your own framework.
+`@bomb.sh/tty` draws terminal UIs and reads terminal input. You describe a frame as nested boxes and text, and it gives you back the bytes to write to the terminal. It's low level on purpose: you can build an app on it directly, or build your own framework on top of it.
 
 <Aside title="Why “tty”?">
 	TTY is short for <strong>teletypewriter</strong>, the electromechanical
@@ -15,33 +15,31 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 	what this package renders to.
 </Aside>
 
-## Features
+## What you get
 
-- **Declarative terminal UI:** Flexbox-like layout powered by [Clay](https://github.com/nicbarker/clay), with borders, colors, floating elements, scroll containers, and pointer hit-testing
-- **Zero I/O:** Never reads stdin or writes stdout. Feed bytes in, get bytes and events back
-- **Runs everywhere:** The entire engine is compiled to WebAssembly with no native dependencies for consumers
+Layout works like flexbox and is powered by [Clay](https://github.com/nicbarker/clay). Boxes can have borders, colors, and rounded corners. They can float over other content, scroll, and react to the mouse.
+
+tty never reads stdin or writes stdout itself. You hand it the bytes you read and write out the bytes it returns. The whole engine is compiled to WebAssembly, so there's nothing native to install, and the same code runs in Node, Deno, Bun, or a browser.
 
 ## When to use it
 
-Reach for `@bomb.sh/tty` when you need a **rendering engine** for terminal UI: layout, styling, diffing, and input parsing, without committing to a particular app framework or I/O model.
+Reach for `@bomb.sh/tty` when you want to handle layout, styling, and input yourself without adopting an app framework. It works well for:
 
-### Good fits
+- Full-screen apps such as dashboards, tools, and games, like the [2048](/docs/tty/guides/examples#2048) and [keyboard](/docs/tty/guides/examples#keyboard) demos
+- Spinners, progress bars, and live status lines that stay in normal scrollback, like the [inline regions](/docs/tty/guides/examples#inline-regions) demo
+- Diff views, panels, and multi-pane layouts that would be painful to write as raw ANSI
+- Hover states, clickable regions, and drag interactions driven by the mouse
+- Animated transitions on width, color, position, and other properties
+- Your own TUI framework, since tty leaves all the I/O to you
 
-- **Full-screen applications:** Dashboards, tools, and games that take over the alternate screen buffer with layouts, borders, mouse hover, and keyboard input (see the [2048](/docs/tty/guides/examples) and [keyboard](/docs/tty/guides/examples) demos)
-- **Inline animated output:** Spinners, progress bars, or live status regions embedded in normal scrollback without switching to a full-screen mode (see [inline regions](/docs/tty/guides/examples))
-- **Rich, structured output:** Diff views, panels, sidebars, and multi-pane layouts where hand-written ANSI becomes unmaintainable
-- **Interactive layouts with pointer support:** Hover states, clickable regions, and drag-style interactions driven by terminal mouse reporting
-- **Animated UI:** Transitions on width, color, position, and other properties with efficient cell-level diffing between frames
-- **Custom TUI frameworks:** Zero I/O means you wire stdin/stdout (or any byte stream) yourself; the engine stays a pure compute layer you can embed in Node, Deno, Bun, or the browser
+Something else may suit you better:
 
-### When to pick something else
-
-- **One-shot CLI prompts** (text input, selects, confirms): use [`@clack/prompts`](/docs/clack/basics/getting-started); it targets a different problem and uses Node's built-in `tty` module, not this package
-- **Component-based UI with state and bindings:** use `@clack/ui`, which is built on `@bomb.sh/tty` and handles the higher-level framework concerns for you
+- For one-off prompts like text input, selects, and confirms, use [`@clack/prompts`](/docs/clack/basics/getting-started). It solves a different problem and reads input through Node's built-in `tty` module without depending on this package.
+- For components with state and bindings, use `@clack/ui`. It's built on `@bomb.sh/tty` and takes care of the framework side for you.
 
 ## Requirements
 
-Node >= 22. Also works in Deno, Bun, and browsers.
+Node 22 or later. It also runs in Deno, Bun, and browsers.
 
 ## Installation
 
@@ -63,19 +61,13 @@ Node >= 22. Also works in Deno, Bun, and browsers.
 	</TabItem>
 </Tabs>
 
-## Core concepts
-
-**Frames as snapshots.** Each frame is a complete, independent UI description. Build an array of ops (`open`, `text`, `close`), pass it to `term.render()`, and write the returned ANSI bytes to stdout. The renderer carries layout and diff state between frames, not a persistent component tree.
-
-**Zero I/O boundary.** You own stdin/stdout. `@bomb.sh/tty` is pure computation: one WASM call per frame on the output side, and a byte-stream parser on the input side.
-
-**Efficient output.** Clay runs layout, walks render commands into a cell buffer, and diffs against the previous frame. Only changed cells produce ANSI escape sequences.
-
 ## Architecture
 
-The whole design follows from one principle: **zero I/O**. The engine never reads stdin or writes stdout, you feed it bytes and it hands bytes back. Because the WASM module is pure computation with no I/O, it runs anywhere WebAssembly does: Node, Deno, Bun, or the browser, and it can serve as the foundation for higher-level frameworks.
+Every frame is a complete description of the screen. You build an array of ops (`open`, `text`, `close`), pass it to `term.render()`, and write the bytes it returns to stdout. No component tree lives on between frames. The renderer only keeps what it needs to lay out and diff the next one.
 
-That principle splits the system into two independent data flows: an **output pipeline** that turns your UI description into ANSI bytes, and an **input pipeline** that turns raw terminal bytes into structured events. Your app sits on the outside, owning all I/O:
+tty does no I/O, and that one rule shapes the rest of the design. The engine is pure computation, so it runs anywhere WebAssembly does, and you can connect it to any byte stream.
+
+Data moves in two separate directions. Ops go into the renderer and come out as ANSI bytes. Raw bytes from the terminal go into the input parser and come out as events. Your app sits outside both and does all the reading and writing:
 
 ```mermaid
 flowchart LR
@@ -115,7 +107,7 @@ flowchart LR
   Esc -->|"ANSI bytes"| Stdout
 ```
 
-Each frame's ops flatten into a single `Uint32Array` sent to WASM in one call. Clay performs layout, walks the render commands into a cell buffer, and diffs it against the previous frame. Only changed cells become ANSI escape sequences, so stdout writes stay small even for busy full-screen UIs.
+All of a frame's ops are packed into one `Uint32Array` and sent to WASM in a single call. Clay lays them out, the renderer paints the result into a grid of cells, and that grid is compared with the previous frame. Only the cells that changed turn into escape sequences, so even a busy full-screen UI writes very little per frame.
 
 ### Input
 
@@ -134,22 +126,21 @@ flowchart LR
   Decode --> Events
 ```
 
-Raw bytes are fed into a WASM parser that recognizes VT/ANSI escape sequences, UTF-8 codepoints, and mouse protocols. Partial sequences that arrive across read boundaries are reassembled automatically. A lone ESC byte is held for a configurable latency window (default 25ms) before being emitted.
+The parser reads raw bytes and recognizes escape sequences, UTF-8 characters, and mouse reports. When a sequence is split across two reads, it waits for the rest. A lone ESC byte could be the Escape key or the start of a sequence, so the parser holds it for 25ms by default before deciding it's the key. You can change that wait with [`escLatency`](/docs/tty/api/input#inputoptions).
 
-### Why the API is split this way
+### Where the API fits
 
-Each of the five [API modules](/docs/tty/api/) maps directly onto this architecture:
+Each [API module](/docs/tty/api/) covers one part of this picture:
 
-- **[Ops](/docs/tty/api/ops):** Pure data builders that describe a frame. Calling `open`, `text`, or `close` has no side effects — it only produces the directives the output pipeline consumes
-- **[Term](/docs/tty/api/term):** The output pipeline. Ops go in; ANSI bytes and pointer events come out
-- **[Input](/docs/tty/api/input):** The input pipeline. Raw bytes go in; structured keyboard and mouse events come out
-- **[Settings](/docs/tty/api/settings) and [Termcodes](/docs/tty/api/termcodes):** Because you own stdin/stdout, you also own terminal state. These build the escape bytes to apply and revert modes (alternate buffer, cursor, mouse tracking) yourself
+- [Ops](/docs/tty/api/ops) build the description of a frame. Calling `open`, `text`, or `close` has no side effects.
+- [Term](/docs/tty/api/term) is the output side. Ops go in, and ANSI bytes and pointer events come out.
+- [Input](/docs/tty/api/input) is the input side. Raw bytes go in, and keyboard and mouse events come out.
+- [Terminal info](/docs/tty/api/terminfo) works out which terminal you're in and what it supports.
+- [Settings](/docs/tty/api/settings) and [Termcodes](/docs/tty/api/termcodes) build the escape bytes that switch terminal modes, such as the alternate screen, cursor visibility, and mouse tracking. You own the terminal, so you write these yourself and undo them before you exit.
 
-Every module is either pure computation or byte construction — none of them touches I/O. That's what keeps the whole API surface identical across runtimes, and what lets you swap `process.stdout` for any byte sink you like.
+## Your first frame
 
-## Quick start: rendering
-
-To render this:
+This code draws a box with rounded corners around a greeting:
 
 ```
 ╭───────────────╮
@@ -190,7 +181,9 @@ async function main() {
 }
 ```
 
-## Quick start: input
+## Reading input
+
+This logs every key press as an event. When the parser is holding a lone ESC, `scan()` returns `pending`, and the timer calls `scan()` again after the wait so a single Escape press still comes through.
 
 ```ts twoslash
 import { createInput } from "@bomb.sh/tty";
@@ -222,9 +215,11 @@ async function main() {
 }
 ```
 
-## Quick start: terminal modes
+Raw mode also stops Ctrl+C from ending the process. It arrives as a `keydown` event for `c` with `ctrl: true`, so a real app should watch for it and exit.
 
-Use composable settings to enter alternate buffer mode, hide the cursor, and enable mouse tracking:
+## Switching terminal modes
+
+Full-screen apps usually switch to the alternate screen, hide the cursor, and turn on mouse tracking. `settings()` combines those into one `apply` to write at startup and one `revert` to write on exit:
 
 ```ts twoslash
 import {
@@ -243,11 +238,11 @@ process.stdout.write(tty.revert);
 
 ## Demos
 
-The input parser decodes raw terminal bytes into structured events. Here you can see each key event as the string "hello world" is typed:
+Here's the keyboard demo logging each event while someone types "hello world":
 
 ![Keyboard events demo](/docs/assets/tty/keyboard-key-events.gif)
 
-Hover styles applied to UI elements in response to pointer state. Clay drives hit testing, so you don't need manual coordinate math:
+In the same demo, boxes change style when the pointer moves over them. Clay works out which box is under the pointer, so your code does no coordinate math:
 
 ![Pointer events demo](/docs/assets/tty/keyboard-pointer-events.gif)
 
