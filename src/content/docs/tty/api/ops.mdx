@@ -263,22 +263,6 @@ fixed(20);          // exactly 20 cells
 
 ## Types
 
-| Type | Description |
-|---|---|
-| `Op` | Union of all directive types |
-| `OpenElement` | Element opened by `open()` |
-| `Text` | Text node |
-| `CloseElement` | Element closed by `close()` |
-| `SizingAxis` | `{ type: "fit" \| "grow" \| "percent" \| "fixed", ... }` |
-| `Transition` | Transition configuration |
-| `BorderSide` | `number` or `{ width, color?, bg? }` |
-
-<Aside type="note">
-`pack()` is also exported for low-level wire-format packing. Most applications use `open`/`text`/`close` and let `term.render()` handle packing internally.
-</Aside>
-
-## Types
-
 The module exports a type for each kind of op and prop:
 
 | Type | Describes |
@@ -291,6 +275,10 @@ The module exports a type for each kind of op and prop:
 | `PointerShape` | The names `cursor` accepts |
 | `Transition`, `TransitionProperty`, `Easing` | The `transition` prop and its values |
 | `AttachPoint`, `AttachTo`, `PointerCaptureMode`, `ClipTo` | The values of the `floating` props |
+
+<Aside type="note">
+`pack()` is also exported. It turns ops into the binary format the renderer reads, and `term.render()` already calls it for you, so most apps never need it.
+</Aside>
 
 ## Next steps
 

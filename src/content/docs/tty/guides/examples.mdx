@@ -8,7 +8,7 @@ import { Aside } from '@astrojs/starlight/components';
 The best way to learn `@bomb.sh/tty` after the [getting started guide](/docs/tty/basics/getting-started) is to run the demos in the [tty repository](https://github.com/bombshell-dev/tty). Each one is a small app that shows how the pieces fit together: render loop, input parsing, terminal modes, transitions.
 
 <Aside type="note">
-Examples are **not** shipped in the npm package. Clone the repo to run them. They also require a **real terminal**. They won't run in the browser-based Clack WebContainer on this site.
+The demos aren't in the npm package, so clone the repo to run them. They also need a real terminal. Unlike the [clack examples](/docs/clack/guides/examples), they can't run in your browser.
 </Aside>
 
 ## Get set up
@@ -37,7 +37,7 @@ To use **Node >= 22** instead, install the examples' dependencies first with `np
 | [Text input](#text-input) | Build a text field with a real cursor | [`text` `caret`](/docs/tty/api/ops#caret), [`createInput`](/docs/tty/api/input) |
 | [Cursor](#cursor) | Change the mouse pointer's shape over elements | [`open` `cursor`](/docs/tty/api/ops#pointer-shape), [`detectTerminal`](/docs/tty/api/terminfo) |
 | [Transitions](#transitions) | Animate layout and color between frames | [`open` transitions](/docs/tty/api/ops), [`animating`](/docs/tty/api/term) |
-| [Inline regions](#inline-regions) | Draw animated output in scrollback, not full-screen | [`render` line mode](/docs/tty/api/term), [`DSR`](/docs/tty/api/termcodes) |
+| [Inline regions](#inline-regions) | Draw animated output inside normal scrollback | [`render` line mode](/docs/tty/api/term), [`DSR`](/docs/tty/api/termcodes) |
 | [2048](#2048) | See everything combined in a real app | ops, term, input, settings |
 | [Diff](#diff) | Highlight per-glyph in a layout | [`text` `bg`](/docs/tty/api/ops) |
 
