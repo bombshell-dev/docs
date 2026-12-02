@@ -3,17 +3,11 @@ title: Termcodes
 description: Low-level ANSI escape sequence builders for @bomb.sh/tty
 ---
 
-import { Aside } from '@astrojs/starlight/components';
-
-The termcodes module provides low-level escape sequence builders. Each function returns a `Uint8Array` you can write directly to stdout.
-
-<Aside type="tip">
-Prefer the [settings helpers](/docs/tty/api/settings) for common terminal mode changes. Use termcodes when you need custom sequences or sequences not covered by settings.
-</Aside>
+The [settings helpers](/docs/tty/api/settings) cover the common mode changes, and they pair each change with its undo. When you need a sequence they don't have, these functions build the raw bytes. Each one returns a `Uint8Array` you can write straight to stdout.
 
 ## ESC(str)
 
-Encode a plain escape sequence. Prepends `ESC` (`\x1b`) to the given string.
+Puts `ESC` (`\x1b`) in front of a string.
 
 ```ts twoslash
 import { ESC } from "@bomb.sh/tty";
@@ -23,7 +17,7 @@ process.stdout.write(ESC("7")); // save cursor (DECSC)
 
 ## CSI(str)
 
-Encode a Control Sequence Introducer command. Prepends `ESC[` to the given string.
+Puts `ESC[`, the Control Sequence Introducer, in front of a string. Most cursor movement, erase, and mode commands start this way.
 
 ```ts twoslash
 import { CSI } from "@bomb.sh/tty";
@@ -33,7 +27,7 @@ process.stdout.write(CSI("2J")); // clear screen
 
 ## DSR()
 
-Request cursor position via Device Status Report. Sends `CSI 6n`. The terminal responds with a Cursor Position Report (`CSI row ; column R`) where row and column are 1-based.
+Asks the terminal where the cursor is, using a Device Status Report (`CSI 6n`). The answer arrives on stdin as `CSI row ; column R`, with both numbers starting at 1.
 
 ```ts twoslash
 import { DSR } from "@bomb.sh/tty";
@@ -41,7 +35,7 @@ import { DSR } from "@bomb.sh/tty";
 process.stdout.write(DSR());
 ```
 
-The response is parsed as a `cursor` event by the [input parser](/docs/tty/api/input). Used by the [inline regions example](https://github.com/bombshell-dev/tty/blob/main/examples/inline-regions/index.ts) to place animated output in scrollback.
+The [input parser](/docs/tty/api/input) turns that answer into a `cursor` event. The [inline regions example](https://github.com/bombshell-dev/tty/blob/main/examples/inline-regions/index.ts) uses it to find where to draw its animation in the scrollback.
 
 ## SHOWCURSOR() / HIDECURSOR()
 
@@ -54,11 +48,11 @@ process.stdout.write(HIDECURSOR());
 process.stdout.write(SHOWCURSOR());
 ```
 
-Equivalent to [`cursor(false)`](/docs/tty/api/settings) / [`cursor(true)`](/docs/tty/api/settings).
+These are the same bytes as [`cursor(false)`](/docs/tty/api/settings#cursorvisible) and `cursor(true)`, without a `revert` attached.
 
 ## ALTSCREEN(options?) / MAINSCREEN()
 
-Switch between main and alternate screen buffers.
+Switches between the main screen and the alternate screen.
 
 ```ts twoslash
 import { ALTSCREEN, MAINSCREEN } from "@bomb.sh/tty";
@@ -68,7 +62,7 @@ process.stdout.write(ALTSCREEN({ clear: false })); // enter, preserve
 process.stdout.write(MAINSCREEN());             // return to main screen
 ```
 
-Equivalent to [`alternateBuffer()`](/docs/tty/api/settings) / its revert sequence.
+These are the same bytes as the `apply` and `revert` of [`alternateBuffer()`](/docs/tty/api/settings#alternatebufferoptions).
 
 ## Next steps
 

@@ -5,11 +5,11 @@ description: Terminal input parser API for @bomb.sh/tty
 
 import { Aside } from '@astrojs/starlight/components';
 
-The input module decodes raw terminal bytes into structured events. All parsing logic lives in WASM. The TypeScript layer is a thin wrapper. See [Architecture](/docs/tty/basics/getting-started#architecture) for why parsing is pure computation and reading stdin is up to you.
+Terminals don't send tidy key events. They send bytes: a letter is one or two bytes, an arrow key is an escape sequence, and a mouse click is a longer escape sequence with the coordinates inside it. The input parser turns those bytes into events like `keydown` and `mousedown`. It never reads stdin itself. You pass in what you read, so it works with any byte stream (see [Architecture](/docs/tty/basics/getting-started#architecture)).
 
 ## createInput(options?)
 
-Creates an input parser instance.
+Creates a parser. Each parser keeps its own buffer, so use one per input stream.
 
 ```ts twoslash
 import { createInput } from "@bomb.sh/tty";
@@ -32,7 +32,9 @@ Lower `escLatency` feels snappier but risks misinterpreting multi-byte sequences
 
 ## input.scan(bytes?)
 
-Feed raw bytes from stdin and return parsed events. Call with no arguments to flush a pending ESC after the latency period.
+Pass in the bytes you read and get back the events in them. A single read can hold several events, or only part of one. When a sequence is cut off, the parser keeps the start and finishes the event on a later call.
+
+A lone ESC is the tricky case, because it could be the Escape key or the start of a sequence that hasn't arrived yet. `scan()` returns `pending` while it waits. Call `scan()` again with no arguments after `pending.delay` milliseconds, and if nothing else arrived, you get the Escape key.
 
 ```ts twoslash
 import { createInput } from "@bomb.sh/tty";
@@ -107,7 +109,7 @@ All keyboard events include:
 | Modifiers | `"ShiftLeft"`, `"ShiftRight"`, `"ControlLeft"`, `"ControlRight"`, `"AltLeft"`, `"AltRight"`, `"SuperLeft"`, `"SuperRight"`, `"HyperLeft"`, `"HyperRight"`, `"MetaLeft"`, `"MetaRight"` |
 | Locks | `"CapsLock"`, `"NumLock"`, `"ScrollLock"` |
 
-These are not the browser's `KeyboardEvent.code` names. The `b` key is `"b"`, not `"KeyB"`.
+If you know the browser's `KeyboardEvent.code`, the names here are shorter. The `b` key is `"b"` where a browser would say `"KeyB"`.
 
 - With the kitty keyboard protocol, which [`progressiveInput()`](/docs/tty/api/settings) turns on, a shifted letter arrives as its lowercase `code` with `shift: true`.
 - Without it, a shifted letter arrives as the uppercase character in both `key` and `code`, such as `"B"`, even though `KeyCode` only lists lowercase letters.
@@ -132,7 +134,7 @@ Mouse events include `x` and `y` coordinates (0-based) and optional modifiers. P
 | `cursor` | DSR cursor position report. Returns `{ row, column }` (1-based) |
 | `capability` | The terminal's answer to a question in the [probe](/docs/tty/api/terminfo#asking-the-terminal), with a `key` and a `value`. Pass it to `term.update()` |
 
-Pointer events (`pointerenter`, `pointerleave`, `pointerclick`) are produced by the [renderer](/docs/tty/api/term), not the input parser.
+You won't get pointer events (`pointerenter`, `pointerleave`, `pointerclick`) from the parser. They come from the [renderer](/docs/tty/api/term), because only the renderer knows which box is under the mouse.
 
 ## Types
 

@@ -3,7 +3,7 @@ title: API Overview
 description: Overview of the @bomb.sh/tty public API
 ---
 
-`@bomb.sh/tty` exports six modules from a single entry point. Everything is available from `@bomb.sh/tty`:
+Everything is exported from `@bomb.sh/tty`, so there are no subpaths to remember:
 
 ```ts twoslash
 import {
@@ -17,13 +17,13 @@ import {
 
 ## Modules
 
-The module split mirrors the zero-I/O [architecture](/docs/tty/basics/getting-started#architecture): ops describe frames, term and input are the two pipelines, and settings/termcodes build the escape bytes you write to the terminal yourself.
+The modules follow the [architecture](/docs/tty/basics/getting-started#architecture). Ops describe a frame, term turns it into output, and input turns terminal bytes into events. Terminal info tells you what the terminal supports, and settings and termcodes build the bytes that change terminal modes.
 
 | Module | Description |
 |---|---|
 | [Ops](/docs/tty/api/ops) | UI directive builders: `open`, `text`, `close`, sizing, colors, transitions |
 | [Term](/docs/tty/api/term) | Renderer: `createTerm`, `render`, pointer events, layout info |
-| [Input](/docs/tty/api/input) | Input parser: `createInput`, `scan`, keyboard/mouse/resize events |
+| [Input](/docs/tty/api/input) | Input parser: `createInput`, `scan`, keyboard and mouse events |
 | [Terminal info](/docs/tty/api/terminfo) | Terminal detection: `detectTerminal`, capabilities, probing the terminal |
 | [Settings](/docs/tty/api/settings) | Terminal mode helpers: alternate buffer, cursor, mouse tracking |
 | [Termcodes](/docs/tty/api/termcodes) | Low-level ANSI escape sequence bytes |

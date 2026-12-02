@@ -3,7 +3,7 @@ title: Settings
 description: Terminal mode helpers for @bomb.sh/tty
 ---
 
-The settings module provides composable terminal mode changes. Each setting produces `apply` and `revert` byte sequences you write to stdout.
+A full-screen app changes how the terminal behaves. It switches to the alternate screen, hides the cursor, and asks for mouse reports. Those changes outlive your process: exit without undoing them and the user's shell is left on the alternate screen with no cursor. Each helper on this page returns the bytes that make a change and the bytes that undo it.
 
 ## `Setting`
 
@@ -16,11 +16,11 @@ interface Setting {
 }
 ```
 
-Write `apply` on startup and `revert` on exit to restore the terminal.
+Write `apply` when your app starts and `revert` before it exits.
 
 ## `settings(...sequence)`
 
-Compose multiple settings into one. Revert runs in reverse order.
+Combines several settings into one. `revert` undoes them in reverse order, so the last change applied is the first one undone.
 
 ```ts twoslash
 import {
@@ -44,7 +44,7 @@ process.stdout.write(tty.revert);
 
 ## `alternateBuffer(options?)`
 
-Switch to the alternate screen buffer.
+Switches to the alternate screen, a separate buffer with no scrollback. Full-screen apps draw there so the user's shell history is still in place when they quit.
 
 | Option | Type | Default | Description |
 |---|---|---|---|
@@ -61,7 +61,7 @@ Revert switches back to the main screen with scrollback intact.
 
 ## `cursor(visible)`
 
-Show or hide the terminal cursor (DEC private mode 25).
+Shows or hides the terminal cursor (DEC private mode 25). Most full-screen apps hide it so it doesn't blink in a corner of the UI.
 
 ```ts twoslash
 import { cursor } from "@bomb.sh/tty";
@@ -74,7 +74,7 @@ If you render text with a [`caret`](/docs/tty/api/ops#caret), the renderer shows
 
 ## `saveCursorPosition()`
 
-Save and restore cursor position using DECSC (`ESC 7`) / DECRC (`ESC 8`).
+Saves the cursor position on `apply` and moves back to it on `revert`, using DECSC (`ESC 7`) and DECRC (`ESC 8`). This helps when you draw inline output and want the cursor back where it started.
 
 ```ts twoslash
 import { saveCursorPosition } from "@bomb.sh/tty";
@@ -87,7 +87,7 @@ process.stdout.write(pos.revert);
 
 ## `progressiveInput(level)`
 
-Enable the progressive keyboard enhancement protocol.
+Turns on the kitty keyboard protocol in terminals that support it. Without it, a terminal can't report key releases, and some keys send the same bytes as others, such as Tab and Ctrl+I.
 
 ```ts twoslash
 import { progressiveInput } from "@bomb.sh/tty";
@@ -99,7 +99,7 @@ Revert sends `CSI <u` to disable the protocol.
 
 ## `mouseTracking()`
 
-Enable SGR mouse reporting (modes 1003 and 1006). Required for pointer hit testing with [`term.render()`](/docs/tty/api/term).
+Asks the terminal to report mouse moves, clicks, and scrolling in SGR format (modes 1003 and 1006). You need it for hover and click events from [`term.render()`](/docs/tty/api/term).
 
 ```ts twoslash
 import { mouseTracking } from "@bomb.sh/tty";
@@ -111,6 +111,8 @@ process.stdout.write(mouse.apply);
 Pair with the [input parser](/docs/tty/api/input) to receive mouse events from stdin.
 
 ## Typical lifecycle
+
+Write `revert` on every way out of your app, including Ctrl+C and uncaught errors. A crash that skips it leaves the terminal in your app's modes.
 
 ```ts twoslash
 import {
