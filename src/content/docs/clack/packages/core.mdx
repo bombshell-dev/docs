@@ -4,23 +4,13 @@ description: Learn about the core functionality of Clack
 ---
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-The `@clack/core` package provides the fundamental building blocks for creating interactive command-line interfaces. It's designed to be flexible, extensible, and easy to use.
+`@clack/core` is what `@clack/prompts` is built on. It has the same prompts with no styling. Each class handles key presses, state, validation, and cancelling, and you write `render()` to decide what the user sees. Reach for it when the styled prompts don't look or behave the way you need.
 
-## Key Features
-
-- **Low-level primitives**: Base components for building custom prompts
-- **Type-safe**: Built with TypeScript for better developer experience
-- **Flexible rendering**: Customizable rendering system for prompts
-- **Cancel handling**: Built-in support for handling user cancellation
-- **Event system**: Comprehensive event handling for user interactions
-- **Input validation**: Built-in support for input validation
-- **Abort signal support**: Integration with AbortController for cancellation
-- **Custom I/O streams**: Support for custom input/output streams
-- **Configurable guide lines**: Toggle the default Clack border with `withGuide`
+Every prompt accepts an `AbortSignal` to cancel it from code, and custom `input` and `output` streams in place of stdin and stdout.
 
 ## Installation
 
-To start using the core package, first install it:
+Install it with your package manager:
 
 <Tabs>
 	<TabItem label="npm" icon="seti:npm">
@@ -45,11 +35,12 @@ To start using the core package, first install it:
 	</TabItem>
 </Tabs>
 
-Then import the components you need:
+Everything is exported from the package root:
 
 ```ts twoslash
 import {
   // Prompt classes
+  Prompt,
   TextPrompt,
   SelectPrompt,
   ConfirmPrompt,
@@ -59,6 +50,7 @@ import {
   SelectKeyPrompt,
   AutocompletePrompt,
   DatePrompt,
+  MultiLinePrompt,
 
   // Layout helpers
   block,
@@ -89,149 +81,100 @@ import {
 } from '@clack/core';
 ```
 
-The package exports both the prompt classes and their corresponding options types (e.g., `ConfirmOptions`, `PasswordOptions`) for TypeScript users.
-
-## Package Structure
-
-The core package is organized into two main directories:
-
-- `prompts/`: Contains the base prompt implementations
-- `utils/`: Contains utility functions and helpers
+Each prompt class has a matching options type, such as `ConfirmOptions` for `ConfirmPrompt`.
 
 ## Core Components
 
-### Base Prompt Class
+### The `Prompt` class
 
-The `Prompt` class serves as the foundation for all prompt types. It provides:
+Every prompt extends `Prompt`. It reads keys from the input stream, keeps track of the value and state, runs validation, and calls your `render()` whenever something changes.
 
-- Custom rendering capabilities
-- Input handling
-- State management
-- Event system
-- Validation support
-- Abort signal integration
+Call `prompt()` to start it. It resolves with the answer, or with `CANCEL_SYMBOL` when the user cancels. Use `on()` and `once()` to listen for events while the prompt runs.
 
-#### Key Methods
+#### Events
 
-```ts
-interface Prompt {
-  // Event handling
-  on<T extends string>(event: T, cb: (value: any) => void): void;
-  once<T extends string>(event: T, cb: (value: any) => void): void;
-  emit<T extends string>(event: T, ...data: any[]): void;
-
-  // Core functionality
-  prompt(): Promise<string | symbol>;
-  close(): void;
-}
-```
-
-#### Available Events
-
-The `Prompt` interface provides several events that can be handled:
+The events you'll use most are `value`, `submit`, `validating`, and `cancel`. `validating` fires while an async `validate` is still running, and key presses are ignored until it settles (@clack/core v1.5.0).
 
 ```ts twoslash
 // @noErrors
 import { Prompt } from '@clack/core';
 
-// Example usage
 const p = new Prompt({
   render: () => 'Enter your name:'
 });
 
-// Handle value changes
 p.on('value', (value?: string) => {
   console.log('Value changed:', value);
 });
 
-// Handle submission
 p.on('submit', (value?: string) => {
   console.log('Submitted:', value);
 });
 
-// Fired when an async `validate` is pending; input is ignored until it settles (@clack/core v1.5.0)
 p.on('validating', (value?: string) => {
   console.log('Validating:', value);
 });
 
-// Handle cancellation
 p.on('cancel', () => {
   console.log('Operation cancelled');
 });
 ```
 
-### Available Prompts
+### Prompt classes
 
-1. **TextPrompt**: For text input
-   - Supports validation
-   - Placeholder text
-   - Initial value
-   - Separate `userInput` and `value` tracking; use **`userInputWithCursor`** when rendering so the raw buffer and cursor position match what the user sees
+#### TextPrompt
 
-2. **SelectPrompt**: For selection from options
-   - Custom rendering
-   - Disabled options support (the cursor skips them)
-   - `initialValue` to start the cursor on an option
+One line of text, with `placeholder`, `defaultValue`, `initialValue`, and `validate`. The class tracks what the user typed in `userInput` and the answer in `value`. Render `userInputWithCursor` so the text and the cursor match what the user sees.
 
-3. **ConfirmPrompt**: For yes/no confirmations
-   - `y` and `n` shortcuts submit right away
-   - Required `active` and `inactive` labels
+#### SelectPrompt
 
-4. **AutocompletePrompt**: For searchable selection
-   - Type-ahead filtering
-   - Custom filtering logic via the `filter` option
-   - Multiple selection support (`multiple: true`)
-   - Dynamic options (function or array)
-   - Tab completion of the focused option via `completeOnTab` (single-select only) (@clack/core v1.5.0)
-   - As of v1.2.0, the built-in default filter runs only when `filter` is set explicitly **or** when `options` is not a getter—so lazy `options` getters are not pre-filtered unexpectedly
+Picks one option from a list. The cursor skips disabled options, and `initialValue` sets where it starts.
 
-5. **PasswordPrompt**: For secure input
-   - Character masking with the `mask` option
-   - Validation support
-   - `clearOnError` is an option of [`password()`](/docs/clack/packages/prompts#password-input) in `@clack/prompts`, not of `PasswordPrompt`
-   - Empty submit resolves to `""`, matching `TextPrompt` and `Promise<string | symbol>` (v1.4.2)
+#### ConfirmPrompt
 
-6. **MultiSelectPrompt**: For multiple selections
-   - Checkbox interface
-   - Custom rendering
-   - Disabled options support
-   - `a` toggles every option and `i` inverts the selection
-   - `initialValues`, `cursorAt`, and `required` options
+A yes or no answer. The `active` and `inactive` labels are required. Pressing `y` or `n` submits right away.
 
-7. **GroupMultiSelectPrompt**: For grouped selections
-   - Hierarchical options
-   - Group selection (`selectableGroups` option)
-   - Custom rendering
-   - `initialValues`, `cursorAt`, and `required` options
+#### AutocompletePrompt
 
-8. **SelectKeyPrompt**: For key-based selection
-   - Submits the option whose `value` starts with the pressed key
-   - Matches keys case-insensitively unless `caseSensitive` is `true`
-   - Skips disabled options: their key does nothing, and they can't be the `initialValue` (v1.6.0)
+Filters a list as the user types. Pass your own `filter` to change the matching, and `multiple: true` to allow more than one answer. `options` can be an array or a function that returns one. With `completeOnTab` (single select only, @clack/core v1.5.0), Tab fills the input with the focused option.
 
-9. **DatePrompt**: For structured date entry
-   - Segment-based editing (year, month, day) with `DateFormat` (`YMD`, `MDY`, or `DMY`)
-   - Optional `locale` for segment order and separator via `Intl`
-   - Optional `separator` override for display
-   - `minDate` / `maxDate` bounds and `DateParts` segment values
+Since v1.2.0, the built-in filter only runs when you set `filter` yourself or when `options` is an array. A function for `options` gets no extra filtering, so the list you return is the list the user sees.
 
-10. **MultiLinePrompt**: For multi-line text input (v1.3.0)
-    - Pressing Enter twice at the end of the input submits
-    - With `showSubmit: true`, Enter adds a new line and Tab focuses a submit button, tracked in `focused` (`'editor'` or `'submit'`)
-    - `placeholder` and `defaultValue`, like `TextPrompt`
-    - Use **`userInputWithCursor`** when rendering
+#### PasswordPrompt
+
+Hides what the user types, showing the `mask` character instead. Submitting an empty input resolves to `""`, the same as `TextPrompt` (v1.4.2). The `clearOnError` option belongs to [`password()`](/docs/clack/packages/prompts#password-input) in `@clack/prompts`, and `PasswordPrompt` doesn't have it.
+
+#### MultiSelectPrompt
+
+Picks several options from a list of checkboxes. The cursor skips disabled options. Pressing `a` toggles every option and `i` inverts the selection. It also takes `initialValues`, `cursorAt`, and `required`.
+
+#### GroupMultiSelectPrompt
+
+Picks several options from named groups. With `selectableGroups`, selecting a group selects everything in it. It also takes `initialValues`, `cursorAt`, and `required`.
+
+#### SelectKeyPrompt
+
+Submits the option whose `value` starts with the key the user pressed. Keys match case-insensitively unless `caseSensitive` is `true`. Disabled options are skipped: their key does nothing, and they can't be the `initialValue` (v1.6.0).
+
+#### DatePrompt
+
+A date entered in year, month, and day parts that the user edits one at a time. `format` sets the order (`YMD`, `MDY`, or `DMY`). `locale` picks the order and separator through `Intl`, and `separator` overrides the separator. `minDate` and `maxDate` set the allowed range, and `DateParts` describes the segment values.
+
+#### MultiLinePrompt
+
+Several lines of text (v1.3.0). Pressing Enter twice at the end of the input submits. With `showSubmit: true`, Enter adds a new line and Tab moves to a submit button, and `focused` tells you which one has focus (`'editor'` or `'submit'`). It takes `placeholder` and `defaultValue` like `TextPrompt`, and you render `userInputWithCursor` the same way.
 
 ## Layout utilities
 
-These helpers are useful when building custom prompts or lists that respect terminal width:
+These help when a custom prompt or list has to fit the terminal's width:
 
-- **`getColumns(output?)` / `getRows(output?)`**: Terminal size for the given writable (defaults to `stdout`).
-- **`wrapTextWithPrefix(output, text, prefix, ...)`**: Wrap lines to the terminal width while repeating a prefix on each line (used heavily by prompts for guide-aligned output).
-- **`block`**: Lower-level TTY helper (raw mode, keypress handling, optional cursor hide) used when building custom full-screen or overlay flows; most apps use the prompt classes instead.
+- `getColumns(output)` and `getRows(output)` return the size of a writable stream. When the stream doesn't report a size, they fall back to 80 columns and 20 rows.
+- `wrapTextWithPrefix(output, text, prefix, ...)` wraps text to the terminal width and repeats a prefix on every line. The built-in prompts use it to keep text lined up with the guide. `output` defaults to `stdout`.
+- `block()` puts the input in raw mode, handles key presses, and can hide the cursor. It's meant for custom full-screen or overlay flows. Most apps use the prompt classes instead.
 
 ## Global Settings
 
-The core package provides global settings that affect all prompts:
+`updateSettings()` changes settings for every prompt at once, and `settings` holds the current values:
 
 ```ts twoslash
 import { updateSettings, settings } from '@clack/core';
@@ -274,16 +217,15 @@ You can add custom aliases but cannot disable the default keybindings.
 
 ### Guide Lines
 
-The `withGuide` setting controls the display of Clack's signature border lines. Set to `false` to render prompts without the decorative guide.
+`@clack/prompts` reads `withGuide` to decide whether to draw the line down the left side of each prompt. Set it to `false` to hide that line everywhere.
 
 ## Creating Custom Prompts
 
-You can create custom prompts by extending the base `Prompt` class:
+To build a prompt that doesn't exist yet, extend `Prompt` and pass it a `render()`:
 
 ```ts twoslash
 import { Prompt } from '@clack/core';
 
-// Example of extending the base Prompt class
 class CustomPrompt extends Prompt<string> {
   constructor(options: { message: string }) {
     super({
@@ -298,4 +240,4 @@ class CustomPrompt extends Prompt<string> {
 
 To match the look of the built-in prompts, use the [utilities](/docs/clack/packages/prompts#utilities) from `@clack/prompts`.
 
-For detailed examples and usage patterns, check out our [examples guide](/docs/clack/guides/examples).
+For complete apps built with Clack, see the [examples](/docs/clack/guides/examples).
