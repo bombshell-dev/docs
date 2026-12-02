@@ -210,6 +210,7 @@ export default defineConfig({
 									{ label: "Ops", link: "/tty/api/ops" },
 									{ label: "Term", link: "/tty/api/term" },
 									{ label: "Input", link: "/tty/api/input" },
+									{ label: "Terminal info", link: "/tty/api/terminfo" },
 									{ label: "Settings", link: "/tty/api/settings" },
 									{ label: "Termcodes", link: "/tty/api/termcodes" },
 								],
