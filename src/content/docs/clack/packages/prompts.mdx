@@ -4,16 +4,9 @@ description: Learn about the prompts package and its capabilities
 ---
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
-The `@clack/prompts` package provides a collection of pre-built, high-level prompts that make it easy to create interactive command-line interfaces. It builds on top of the core package to provide a more developer-friendly experience.
+`@clack/prompts` is the package most people install. It has ready-made prompts, like `text`, `select`, and `confirm`, and output helpers, like spinners, notes, and logs, all drawn in the same style. It's built on [`@clack/core`](/docs/clack/packages/core). If you need a prompt that looks or behaves differently, you can build it there.
 
-## Key Features
-
-- **Pre-built prompts**: Ready-to-use prompt components
-- **Consistent styling**: Unified look and feel across all prompts
-- **Type-safe**: Full TypeScript support
-- **Customizable**: Easy to extend and modify
-- **AbortController support**: Cancel prompts programmatically
-- **Custom I/O streams**: Use custom input/output streams
+Every prompt is typed, and every prompt accepts an `AbortSignal` and custom `input` and `output` streams. See [Common Options](#common-options).
 
 ## Installation
 
@@ -43,9 +36,9 @@ The `@clack/prompts` package provides a collection of pre-built, high-level prom
 
 ## Usage
 
-The prompts package is designed to be intuitive and easy to use. Each prompt function returns a Promise that resolves to the user's input.
+Each prompt is an async function. Await it to get the answer, or the cancel symbol if the user pressed Escape or Ctrl+C, and check for that with `isCancel()` before using the answer.
 
-For more detailed examples and advanced usage patterns, check out our [examples guide](/docs/clack/guides/examples) and [best practices](/docs/clack/guides/best-practices).
+For complete apps, see the [examples](/docs/clack/guides/examples). For patterns like validation and cancel handling, see [best practices](/docs/clack/guides/best-practices).
 
 ## Common Options
 
@@ -53,7 +46,7 @@ All prompts share these common options:
 
 ### Guide Lines
 
-The `withGuide` option (boolean **option**, not a separate API) turns Clack’s border/guide lines on or off. Every prompt accepts it alongside `message` and friends, and so do the output helpers that draw their own gutter, such as [`box`](#box). You can set it globally with `updateSettings` or override it per call.
+`withGuide` is a boolean option that shows or hides the line down the left side of each prompt. Every prompt accepts it alongside `message` and friends, and so do the output helpers that draw their own gutter, such as [`box`](#box). You can set it globally with `updateSettings` or override it per call.
 
 ```ts twoslash
 import { text, updateSettings } from '@clack/prompts';
@@ -68,7 +61,7 @@ const name = await text({
 });
 ```
 
-Session helpers use the same option on their **second argument**: `intro(title, { withGuide: false })`, `outro(message, { withGuide: false })`, and `cancel(message, { withGuide: false })`.
+Session helpers take the same option in their second argument: `intro(title, { withGuide: false })`, `outro(message, { withGuide: false })`, and `cancel(message, { withGuide: false })`.
 
 `autocomplete` and `multiselect` respect `withGuide: false` per prompt (as of v1.2.0), matching other prompts.
 
@@ -171,10 +164,10 @@ const secret = await password({
   mask: '*',
   clearOnError: true,  // Clear input when validation fails
   validate: (value) => {
-    if (!value || value.length < 8) return 'Your password must be at least 8 characters';
-    if (!/[A-Z]/.test(value)) return 'Your password must be least contain 1 uppercase letter';
-    if (!/[0-9]/.test(value)) return 'Your password must be least contain 1 number';
-    if (!/[*?!@&]/.test(value)) return 'Your password must be least contain 1 special characters (*?!@&)';
+    if (!value || value.length < 8) return 'Use at least 8 characters';
+    if (!/[A-Z]/.test(value)) return 'Use at least one uppercase letter';
+    if (!/[0-9]/.test(value)) return 'Use at least one number';
+    if (!/[*?!@&]/.test(value)) return 'Use at least one special character (*?!@&)';
     return undefined;
   },
 });
@@ -387,7 +380,7 @@ If you pass `initialValues` too, mark that array `as const` as well. Otherwise T
 
 ### Select by key
 
-`selectKey` shows each option with a visible key (the option `value`, typically one character). The user presses that key instead of moving a cursor with arrows—useful for compact yes/no/maybe menus or vim-style shortcuts.
+`selectKey` shows each option with a visible key (the option `value`, typically one character). The user presses that key instead of moving a cursor with the arrow keys. It works well for short yes/no/maybe menus or vim-style shortcuts.
 
 ```ts twoslash
 import { selectKey, isCancel } from '@clack/prompts';
@@ -431,7 +424,7 @@ const action = await selectKey({
 
 ### Autocomplete
 
-The `autocomplete` prompt combines text input with a searchable list of options. It's perfect for when you have a large list of options and want to help users find what they're looking for quickly.
+The `autocomplete` prompt filters a list of options as the user types. Use it when the list is too long to scroll through.
 
 ```ts twoslash
 import { autocomplete } from '@clack/prompts';
@@ -473,13 +466,13 @@ Options:
 
 #### Dynamic options (getter)
 
-Instead of a static array, `options` can be a **function** whose `this` is the underlying [`AutocompletePrompt`](https://github.com/bombshell-dev/clack/blob/main/packages/core/src/prompts/autocomplete.ts) from `@clack/core`. The function runs again whenever the search text changes, so you can read **`this.userInput`** and return a **new array in display order**—for example closest / highest-score matches first (similar to [fzf](https://github.com/junegunn/fzf)-style UIs). This pattern is what [issue #467](https://github.com/bombshell-dev/clack/issues/467) discusses for custom ranking and libraries like [Fuse.js](https://fusejs.io/).
+Instead of a static array, `options` can be a function whose `this` is the underlying [`AutocompletePrompt`](https://github.com/bombshell-dev/clack/blob/main/packages/core/src/prompts/autocomplete.ts) from `@clack/core`. The function runs again whenever the search text changes, so you can read `this.userInput` and return a new array in the order you want it shown. For example, you can put the closest or highest-scoring matches first (similar to [fzf](https://github.com/junegunn/fzf)-style UIs). This pattern is what [issue #467](https://github.com/bombshell-dev/clack/issues/467) discusses for custom ranking and libraries like [Fuse.js](https://fusejs.io/).
 
-The high-level `autocomplete` wrapper still applies its **default `filter`** (substring match on label, hint, and value) to whatever your getter returns. If you already narrow or rank items in the getter, disable that second pass with **`filter: (_search, _option) => true`**, or pass a custom `(search, option) => boolean` aligned with your getter.
+The high-level `autocomplete` wrapper still applies its default `filter` (substring match on label, hint, and value) to whatever your getter returns. If you already narrow or rank items in the getter, disable that second pass with `filter: (_search, _option) => true`, or pass a custom `(search, option) => boolean` aligned with your getter.
 
-`options` as a getter must be **synchronous**; there is no async API here—preload or sync work inside the function.
+The function must be synchronous. There's no async version, so load your data before the prompt starts.
 
-The same `options` shape is supported on **`autocompleteMultiselect`**.
+`autocompleteMultiselect` accepts the same kind of function.
 
 ```ts twoslash
 import { autocomplete } from '@clack/prompts';
@@ -592,7 +585,7 @@ Options:
 
 ### Date input
 
-The `date` prompt provides an interactive date picker, allowing users to navigate between year, month, and day segments and increment/decrement values using keyboard controls.
+The `date` prompt asks for a date in separate year, month, and day parts. The user moves between the parts and changes each value with the keyboard.
 
 ```ts twoslash
 import { date } from '@clack/prompts';
@@ -721,7 +714,7 @@ Options:
 
 ### Group
 
-The `group` utility provides a consistent way to combine a series of prompts, combining each answer into one object. Each prompt receives the results of all previously completed prompts, and are executed sequentially.
+`group` runs a series of prompts one after another and collects the answers into one object. Each prompt gets the answers given so far, so a later question can depend on an earlier one.
 
 ```ts twoslash
 import { group, text, password } from '@clack/prompts';
@@ -764,7 +757,7 @@ Options:
 
 ### Tasks
 
-The `tasks` function provides a convenient API for sequencing several asynchronous actions one after the other.
+`tasks` runs several async actions one after another, with a spinner for each.
 
 ```ts twoslash
 import { tasks } from "@clack/prompts";
@@ -869,7 +862,7 @@ To detect a cancelled prompt, use `isCancel()`. The raw sentinel it checks for, 
 
 ### Spinner
 
-The `spinner` function provides a loading indicator for long-running operations.
+`spinner` shows an animated indicator while something slow runs.
 
 ```ts twoslash
 import { spinner } from '@clack/prompts';
@@ -887,7 +880,7 @@ spin.stop('Done');
 
 #### Spinner Methods
 
-The spinner provides multiple methods to indicate different completion states:
+The spinner has a method for each way an operation can end:
 
 ```ts twoslash
 import { spinner } from '@clack/prompts';
@@ -895,16 +888,16 @@ import { spinner } from '@clack/prompts';
 const spin = spinner();
 spin.start('Processing');
 
-// Success - shows green checkmark
+// Success: a green ◇
 spin.stop('Completed successfully');
 
-// Or cancel - shows red square
+// Or cancel: a red ■
 // spin.cancel('Operation cancelled');
 
-// Or error - shows yellow triangle
+// Or error: a red ▲
 // spin.error('An error occurred');
 
-// Or clear - stops without showing any message
+// Or clear: stops without printing anything
 // spin.clear();
 ```
 
@@ -1051,7 +1044,7 @@ note(
 <font color="#555753">│</font>                                       <font color="#555753">│</font>
 <font color="#555753">├───────────────────────────────────────╯</font></pre>
 
-<Aside type="note">As of v1.6.0, body lines in `note()` are no longer dimmed by default. To restore the previous styling, pass a `format` function—for example, using `styleText` from `node:util`:</Aside>
+<Aside type="note">As of v1.6.0, body lines in `note()` are no longer dimmed by default. To restore the previous styling, pass a `format` function, for example with `styleText` from `node:util`:</Aside>
 
 ```ts twoslash
 import { note } from '@clack/prompts';
@@ -1123,7 +1116,7 @@ Options:
 
 ### Task Log
 
-The `taskLog` prompt provides a way to display log output that is cleared on success. This is useful for showing progress or status updates that should be removed once the task is complete.
+`taskLog` shows log output while a task runs and clears it when the task succeeds. Use it for progress messages that aren't worth keeping once the task is done.
 
 ```ts twoslash
 import { taskLog } from '@clack/prompts';
