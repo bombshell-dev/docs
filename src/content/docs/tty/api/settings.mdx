@@ -89,10 +89,21 @@ process.stdout.write(pos.revert);
 
 Turns on the kitty keyboard protocol in terminals that support it. Without it, a terminal can't report key releases, and some keys send the same bytes as others, such as Tab and Ctrl+I.
 
+The number is sent to the terminal as-is, as the protocol's flags. Add up the ones you want:
+
+| Flag | Turns on |
+|---|---|
+| `1` | Disambiguate escape codes, so keys like Ctrl+I stop looking like Tab |
+| `2` | Report event types, which gives you `keyrepeat` and `keyup` events |
+| `4` | Report alternate keys |
+| `8` | Report all keys as escape codes |
+| `16` | Report associated text |
+
 ```ts twoslash
 import { progressiveInput } from "@bomb.sh/tty";
 
-progressiveInput(2); // Kitty enhancement level 2+
+progressiveInput(1);     // tell apart keys that share bytes
+progressiveInput(1 | 2); // and report key releases and repeats
 ```
 
 Revert sends `CSI <u` to disable the protocol.

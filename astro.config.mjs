@@ -206,7 +206,7 @@ export default defineConfig({
 							{
 								label: "API",
 								items: [
-									{ label: "Overview", link: "/tty/api/" },
+									{ label: "Modules", link: "/tty/api/" },
 									{ label: "Ops", link: "/tty/api/ops" },
 									{ label: "Term", link: "/tty/api/term" },
 									{ label: "Input", link: "/tty/api/input" },
