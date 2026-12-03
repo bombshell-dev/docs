@@ -36,19 +36,20 @@ const app = command(
 const result = parse(app, { argv: process.argv.slice(2) });
 
 if (result.ok && result.method === "execute") {
-  result.model.body; // unknown
-  result.model.base; // string
-  result.model.title; // string
+  const { body, base, title } = result.model;
+  console.log(`Opening "${title}" against ${base}`);
 }
 ```
 
-A schema that rejects `undefined` makes the parameter required. Here `--title` is required, so `create` alone fails with `unprocessable-content`:
+Hover each name to see its type. `base` and `title` are strings, and `body` is `unknown` because it has no schema. TypeScript won't let you treat `body` as a string until you check it yourself.
+
+A schema that rejects `undefined` makes the parameter required. `--title` has no default, so running `create` alone fails with `unprocessable-content`:
 
 ```text
 title: Invalid input: expected string, received undefined
 ```
 
-Invalid values fail the same way, and they never reach your application.
+Values the schema rejects fail the same way, so your code only runs with input that passed.
 
 ## Know how values are decoded
 
@@ -127,7 +128,11 @@ import * as z from "zod";
 
 const app = command(
   name("list"),
-  option(name("repository"), cli(["--repo", "-R"]), schema(z.string())),
+  option(
+    name("repository"),
+    cli(["--repo", "-R"]),
+    schema(z.string()),
+  ),
   option(name("web"), cli(["--web", "-w"], { switch: true })),
 );
 ```
