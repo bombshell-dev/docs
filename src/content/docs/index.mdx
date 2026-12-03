@@ -1,12 +1,12 @@
 ---
 i18nReady: true
 title: Bombshell
-description: Effortlessly build beautiful command-line apps.
+description: Open source tools for building command-line apps in JavaScript.
 template: splash
 editUrl: false
 lastUpdated: false
 hero:
-  tagline: Effortlessly build beautiful command-line apps.
+  tagline: Open source tools for building command-line apps in JavaScript.
   image:
     alt: Bombshell Logo
     dark: "/src/assets/dark.svg"
@@ -21,36 +21,28 @@ hero:
       icon: github
 ---
 
-import { CardGrid, LinkButton, Card } from '@astrojs/starlight/components';
+import { CardGrid, Card } from '@astrojs/starlight/components';
 
 <CardGrid>
 
-  <Card title="Type-Safe" icon="rocket">
-    Built with TypeScript from the ground up. Get full type safety and autocompletion for all components and primitives.
+  <Card title="Clack" icon="seti:hex">
+    Interactive prompts for your CLI: text input, selects, confirms, spinners and the rest of what a setup wizard needs. [Get started with Clack](/docs/clack/basics/getting-started/).
   </Card>
 
-  <Card title="Beautiful UI" icon="seti:smarty">
-    Modern, consistent, and beautiful command-line interfaces with customizable styling and theming.
+  <Card title="Router" icon="random">
+    Turns `argv` into a typed answer to "what did the user ask for?", with validated options for each command. [Read the router overview](/docs/router/basics/overview/).
   </Card>
 
-  <Card title="Interactive Prompts" icon="seti:smarty">
-    Rich set of interactive components including text input, selection menus, confirmations, and more.
+  <Card title="Tab" icon="right-caret">
+    Shell autocompletions for any JavaScript CLI, plus completions for `pnpm`, `npm`, `yarn` and `bun`. [Add completions with tab](/docs/tab/).
   </Card>
 
-  <Card title="Form Validation" icon="approve-check">
-    Built-in validation with custom error messages and type checking for all input fields.
+  <Card title="TTY" icon="seti:config">
+    Draws terminal UIs from nested boxes and text, and turns raw terminal input into keyboard and mouse events. Low level on purpose. [Get started with TTY](/docs/tty/basics/getting-started/).
   </Card>
 
-  <Card title="Progressive Disclosure" icon="information">
-    Show relevant options based on user input, making complex workflows simple and intuitive.
-  </Card>
-
-  <Card title="Error Handling" icon="warning">
-    Graceful error handling with cancellation support and clear error messages.
-  </Card>
-
-  <Card title="Customizable" icon="sun">
-    Extend and customize every aspect of your CLI with low-level primitives and custom components.
+  <Card title="Args" icon="seti:shell">
+    A tiny flag parser, under 1kB, modeled on Deno's `parseArgs`. [Read the args docs](/docs/args/getting-started/).
   </Card>
 
 </CardGrid>
