@@ -112,7 +112,7 @@ const app = command(
 );
 ```
 
-Values attached with `withValues()` are addressed from the route they belong to, so `/pr/list` reads `{ limit: 50 }`, not `{ pr: { list: { limit: 50 } } }`. They take precedence over values passed to `parse()`. Environment sources attached with `withEnvs()` still use the full variable name, such as `PR_LIST_LIMIT`.
+Values attached with `withValues()` are addressed from the route they belong to, so `/pr/list` reads `{ limit: 50 }` with no `pr.list` nesting. They take precedence over values passed to `parse()`. Environment sources attached with `withEnvs()` still use the full variable name, such as `PR_LIST_LIMIT`.
 
 ## Read the environment on Deno
 
