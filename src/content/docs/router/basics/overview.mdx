@@ -6,23 +6,17 @@ sidebar:
   order: 1
 ---
 
-`@bomb.sh/router` is a statically typed entry-point router for command-line applications. An argument parser tells you what the user typed. The router tells you where and how they intend to enter your program, and binds a validated, statically typed model for that entry point.
+`@bomb.sh/router` turns `argv` into a typed answer to one question: what did the user ask your CLI to do? You declare the commands and options your program accepts. `parse()` checks the input against that declaration and tells you which command was picked, whether the user asked for help or the version, and the validated values for that command.
+
+That's where it stops. The router doesn't run handlers, print output or exit the process. Your code reads the result and decides what happens, so the same definition works in a test, a script or a long-running process.
 
 ## Intents
 
-The router matches input to an **intent**: a method at an application-relative route.
+The router calls what the user asked for an **intent**. An intent is a method at a route. There are three methods, `help`, `version` and `execute`, and a route is a path such as `/pr/list`. `gh pr list` is an `execute` intent at `/pr/list`, and `gh pr list --help` is a `help` intent at the same route.
 
-```text
-HELP    /
-VERSION /
-EXECUTE /pr/list
-HELP    /pr/create
-EXECUTE /pr/create
-```
+Every route answers `help`. `version` and `execute` only exist where you add them, with `version()` and `command()`.
 
-There are three methods: `help`, `version`, and `execute`. Every route supports help. Version and execute exist only on the routes where you add them.
-
-Every reachable intent appears in the result type of `parse()`. Narrow `method` and `route`, and TypeScript knows the exact model for that entry point:
+`parse()` returns a union of every intent your definition allows. Check `method` and `route`, and TypeScript knows exactly which values that command has:
 
 ```ts twoslash
 import process from "node:process";
@@ -54,23 +48,17 @@ if (
   result.method === "execute" &&
   result.route === "/pr/list"
 ) {
-  result.model.limit; // number
+  console.log(`Showing ${result.model.limit} pull requests`);
 }
 ```
 
-## What it is not
+Inside the `if`, `limit` is a `number`. Move that line above the `route` check and it stops compiling, because the root route has no `limit` option.
 
-`@bomb.sh/router` is not a CLI framework. It does not own handlers, effects, output, or process lifetime. It is not a flag parser whose product is a bag of flags either. Its product is a typed intent, and your application decides what that intent does.
+## What you get
 
-## Features
+- Options belong to the route that declares them. If the root and `pr list` both declare `--verbose`, `gh --verbose pr list` sets the root's and leaves the other one alone.
+- Values can come from flags, environment variables and plain JavaScript values, and you decide which one wins. See [Sources](/docs/router/guides/sources/).
+- Any [Standard Schema](https://standardschema.dev/) library validates values with no adapter, including Zod, ArkType and Valibot. Bad input comes back as an error result, so your code never sees it.
+- `parse()` is synchronous and only reads the `argv`, values and environment you pass in. It uses no runtime-specific APIs, so it runs on Node.js, Deno and Bun.
 
-- **Typed intents:** `parse()` returns a discriminated union of every reachable entry point, so a `switch` on `method` and `route` is fully type-checked.
-- **Route-scoped options:** Parent and child routes can declare the same option name without ambiguity, because each token binds to the route segment that owns it.
-- **Multiple sources:** Bind CLI arguments, environment variables, and JavaScript values onto the same model, with an explicit precedence order.
-- **Standard Schema validation:** Zod, ArkType, Valibot, and other [Standard Schema](https://standardschema.dev/) libraries work without adapters. Invalid data never reaches your application.
-- **No I/O:** The parser is synchronous. It reads only the `argv`, values, and environment records you pass to it.
-- **Runs everywhere:** No runtime-specific APIs, so it runs on Node.js, Deno, and Bun.
-
-## Next steps
-
-Head to [Installation](/docs/router/basics/installation/) to add `@bomb.sh/router` to your project.
+Head to [Installation](/docs/router/basics/installation/) to add `@bomb.sh/router` to your project, then build a small CLI in the [Quickstart](/docs/router/basics/quickstart/).
