@@ -5,11 +5,11 @@ sidebar:
   order: 3
 ---
 
-This page builds a small version of the GitHub CLI, `gh`, with a `pr list` command and a `pr create` command. You define every way into the program, parse `argv` into a typed intent, and dispatch on it.
+On this page you'll build a small copy of the GitHub CLI, `gh`, with two commands: `gh pr list` and `gh pr create`. By the end you'll have a script that prints help, the version and readable errors, and gives your code typed values for each command.
 
 ## Define the routes
 
-`route()` declares an address. `command()` is an address that can also execute. Definitions are immutable composition pipelines, not handler registrations:
+Start by describing the program. `command()` declares something the user can run. `route()` groups commands under a name and can't be run on its own. An `option()` takes a name and a schema, and `toggle()` declares an on/off flag such as `--draft`:
 
 ```ts twoslash
 import {
@@ -46,22 +46,13 @@ const app = command(
 );
 ```
 
-That definition makes these entry points reachable, and no others:
+Every route answers `--help`, so `gh --help`, `gh pr --help` and `gh pr list --help` all work. `--version` only works on the root, because that's the only place `version()` appears. `gh pr list` and `gh pr create` run, and so does plain `gh`, since the root is a `command()` too. `gh pr` on its own is an error, because `pr` is a `route()`.
 
-```text
-HELP /              VERSION /          EXECUTE /
-HELP /pr
-HELP /pr/list                          EXECUTE /pr/list
-HELP /pr/create                        EXECUTE /pr/create
-```
+Route IDs leave out the program name, so `gh pr list` selects `/pr/list`.
 
-Every route supports help. Version exists only on the root, because only the root calls `version()`. `pr` is a `route()`, not a `command()`, so it has no execute method.
+## Handle the result
 
-The root name identifies the executable and is not repeated in route IDs. `gh pr list` selects `/pr/list`, not `/gh/pr/list`.
-
-## Route an intent
-
-`parse()` returns a discriminated union of every reachable entry point. Check `ok`, then switch on `method` and `route`. The dispatch stays flat even when the route tree is deep:
+`parse()` doesn't print anything or throw on bad input. It returns a result for you to check: `ok` first, then `method`, then `route`. However deep the route tree gets, the dispatch stays one `switch` per level:
 
 ```ts twoslash
 import {
@@ -123,39 +114,76 @@ switch (result.method) {
 
   case "execute":
     switch (result.route) {
-      case "/pr/list":
-        result.model.state; // "open" | "closed" | "merged" | "all"
-        result.model.limit; // number
+      case "/pr/list": {
+        const { state, limit } = result.model;
+        console.log(`Listing ${limit} ${state} pull requests`);
         break;
+      }
 
-      case "/pr/create":
-        result.model.title; // string
-        result.model.draft; // boolean
+      case "/pr/create": {
+        const { title, draft } = result.model;
+        const kind = draft ? "draft pull request" : "pull request";
+        console.log(`Creating ${kind} "${title}"`);
         break;
+      }
     }
 }
 ```
 
-Each branch sees only its own model. Hover any identifier to see the type TypeScript infers.
+Each branch only sees its own options. `title` doesn't exist in the `/pr/list` branch, so reading it there is a type error. Hover `state` or `draft` to see the types TypeScript infers.
+
+## Run it
+
+Save both blocks in one file, `gh.mjs`, and try a few commands. Defaults fill in whatever the user leaves out:
+
+```sh
+$ node gh.mjs pr list
+Listing 30 open pull requests
+
+$ node gh.mjs pr list --state merged --limit 5
+Listing 5 merged pull requests
+
+$ node gh.mjs pr create --title "Fix typo" --draft
+Creating draft pull request "Fix typo"
+```
+
+`--help` can go before or after the command. `gh --help pr list` and `gh pr list --help` both print help for `pr list`. Here's the root:
+
+```sh
+$ node gh.mjs --help
+gh 2.62.0
+Work seamlessly with GitHub from the command line.
+
+Usage:
+  gh [OPTIONS] [COMMAND]
+
+Commands:
+  pr
+
+Options:
+  -h, --help     Print help
+  -v, --version  Print version
+```
+
+When `parse()` fails, `printErrors()` explains why, and the script exits with code 1:
+
+```sh
+$ node gh.mjs pr
+pr does not support EXECUTE
+
+Available methods:
+  HELP
+
+$ node gh.mjs pr list --limit lots
+limit: Invalid input: expected number, received string
+```
+
+The second message comes from Zod 4. Other schema libraries word it their own way.
 
 ## Read each route's model
 
-An execute intent carries two views of configuration:
+`result.model` only holds the options of the route that ran. When a parent route has options of its own, such as a global `--repo`, read them from `result.models`. It has one entry per route on the path, keyed by route ID.
 
-- `model` holds the parameters owned by the selected route.
-- `models` holds the model for every route along the selected path, keyed by route ID. Sibling routes are absent from both the value and its type.
+After `gh pr create --title "Fix typo" --draft`, `model` is `{ title: "Fix typo", draft: true }`, and `models` is `{ "/": {}, "/pr": {}, "/pr/create": { title: "Fix typo", draft: true } }`. `/pr/list` wasn't selected, so it's missing from both the value and its type.
 
-For `gh pr create --title "Fix typo" --draft`, `model` is `{ title: "Fix typo", draft: true }`, and `models` is `{ "/": {}, "/pr": {}, "/pr/create": { title: "Fix typo", draft: true } }`.
-
-## What each invocation produces
-
-| Invocation | Result |
-| --- | --- |
-| `gh pr list` | `EXECUTE /pr/list` with `{ state: "open", limit: 30 }` |
-| `gh pr list --state merged --limit 5` | `EXECUTE /pr/list` with `{ state: "merged", limit: 5 }` |
-| `gh pr create --title "Fix typo" --draft` | `EXECUTE /pr/create` with `{ title: "Fix typo", draft: true }` |
-| `gh --help pr list` | `HELP /pr/list`. Help and version target the deepest selected route. |
-| `gh pr` | `method-not-allowed`, because `/pr` does not support execution |
-| `gh pr list --limit lots` | `unprocessable-content`. Invalid data never reaches your application. |
-
-Command literals such as `pr` and `list` are routing tokens, not positional arguments. Each option binds to the route segment that owns it, so a parent and a child route can both declare an option with the same name.
+Command names such as `pr` and `list` only pick the route. They never show up as positional arguments. Next, [Routes and methods](/docs/router/guides/routes-and-methods/) covers the route tree in more depth, and [Parameters](/docs/router/guides/parameters/) adds positional arguments and repeated options.
