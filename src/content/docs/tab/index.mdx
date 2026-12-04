@@ -3,23 +3,17 @@ title: Tab
 description: Shell autocompletions for JavaScript CLI tools
 ---
 
-Shell autocompletions are largely missing in the JavaScript CLI ecosystem. tab provides a simple API for adding autocompletions to any JavaScript CLI tool.
+Press Tab after most JavaScript CLIs and nothing happens. tab fixes that. It gives you a small API for adding shell completions to your own CLI, and it ships completions for `pnpm`, `npm`, `yarn` and `bun` as well.
 
-Additionally, tab supports autocompletions for `pnpm`, `npm`, `yarn`, and `bun`.
+People hit Tab out of habit and expect something back. When nothing comes, they stop, open the docs or type `-h`, and lose their flow. If a CLI can save them that trip, it's worth doing. tab generates the completion scripts for `zsh`, `bash`, `fish` and `powershell`, so you write the completions once.
 
-Modern CLI libraries build on tab too. [Gunshi](https://github.com/kazupon/gunshi) includes tab completion natively in its core, and [Clerc](https://github.com/clercjs/clerc) ships it as an official plugin.
-
-Major CLIs and tooling projects including Cloudflare, Nuxt, Webpack, Prisma, Astro, and Vitest also adopted tab to provide shell completions for their users.
-
-As CLI tooling authors, if we can spare our users a second or two by not checking documentation or writing the `-h` flag, we're doing them a huge favor. The unconscious mind loves hitting the [TAB] key and always expects feedback. When nothing happens, it breaks the user's flow - a frustration apparent across the whole JavaScript CLI tooling ecosystem.
-
-tab solves this complexity by providing autocompletions that work consistently across `zsh`, `bash`, `fish`, and `powershell`.
+Other projects already build on it. [Gunshi](https://github.com/kazupon/gunshi) includes tab completion in its core, [Clerc](https://github.com/clercjs/clerc) ships it as an official plugin, and Cloudflare, Nuxt, Webpack, Prisma, Astro and Vitest use it to give their users shell completions.
 
 ## Installation
 
-### For Package Manager Completions
+### For package manager completions
 
-Global install is recommended:
+Install tab globally:
 
 ```bash
 npm install -g @bomb.sh/tab
@@ -38,7 +32,7 @@ source ~/.bashrc
 
 ```
 
-### For CLI Library (Adding Completions to Your CLI)
+### For your own CLI
 
 ```bash
 npm install @bomb.sh/tab
@@ -50,7 +44,7 @@ yarn add @bomb.sh/tab
 bun add @bomb.sh/tab
 ```
 
-## Quick Start
+## Quick start
 
 Add autocompletions to your CLI tool:
 
@@ -93,7 +87,7 @@ node my-cli.js complete -- dev --port=
 :4
 ```
 
-This is the raw output your shell script reads. See [How It Works](#how-it-works) for the format.
+This is the raw output your shell script reads. See [How it works](#how-it-works) for the format.
 
 Install for users:
 
@@ -116,7 +110,7 @@ echo '. ~/.my-cli-completion.ps1' >> $PROFILE
 
 The bash script needs bash 4 or later and the [bash-completion](https://github.com/scop/bash-completion) package. macOS ships bash 3.2, so install both with Homebrew (`brew install bash bash-completion@2`).
 
-### Development Workflow
+### Development workflow
 
 Generated scripts run your CLI by its program name, which the shell resolves through `PATH`, an alias, or a shell function. During development your CLI usually isn't on `PATH`, so define a shell function that runs it from source, then load the completions. The function lasts until you close the terminal. Run these from your project directory:
 
@@ -136,9 +130,9 @@ my-cli complete powershell | Out-String | Invoke-Expression
 
 The function name must match your program name, so the shell routes completion requests back to it.
 
-## Positional Arguments
+## Positional arguments
 
-In addition to options, tab supports positional arguments with completion handlers:
+Positional arguments take completion handlers too:
 
 ```typescript
 // Root-level positional arg
@@ -170,9 +164,9 @@ t.command('lint', 'Lint project').argument(
 
 Framework adapters infer positional arguments from your CLI framework definitions. See the [Commander.js integration](#commanderjs-integration) below for adapter-specific examples.
 
-## Package Manager Completions
+## Package manager completions
 
-As mentioned earlier, tab provides completions for package managers as well:
+tab also completes the package managers themselves. Generate a script for yours and source it from your shell config:
 
 ```bash
 # Generate and install completion scripts (requires global install)
@@ -195,7 +189,7 @@ npx @bomb.sh/tab pnpm zsh > ~/.pnpm-completion.zsh
 echo 'source ~/.pnpm-completion.zsh' >> ~/.zshrc
 ```
 
-Example in action:
+Then, for example:
 
 ```bash
 pnpm install --reporter=<TAB>
@@ -205,9 +199,9 @@ yarn add --emoji=<TAB>
 # Shows: true, false
 ```
 
-### Completing locally-installed CLIs
+### Completing locally installed CLIs
 
-Package manager completion does more than complete the package manager's own flags — it also **delegates to CLIs installed as local project dependencies**. If a CLI implements tab's completion protocol (directly or via a [framework adapter](#framework-adapters)), it becomes completable through your package manager _without_ being on your `PATH` and without installing its completion script separately:
+Package manager completion also reaches CLIs installed as local project dependencies. If a CLI implements tab's completion protocol, directly or through a [framework adapter](#framework-adapters), you can complete it through your package manager. It doesn't need to be on your `PATH`, and you don't need to install its completion script:
 
 ```bash
 # completes my-cli's subcommands and flags
@@ -218,15 +212,15 @@ pnpm dlx my-cli <TAB>
 pnpm my-cli <TAB>
 ```
 
-Under the hood, tab strips the package-manager wrapper (`exec`, `x`, `run`, `dlx`), detects whether the target CLI supports completion, and forwards the request to it — falling back to running the CLI _through_ the package manager (e.g. `pnpm my-cli complete -- …`) so locally-installed binaries resolve. The same works for `npm exec`, `yarn`, and `bun x`.
+tab strips the package manager's wrapper word (`exec`, `x`, `run` or `dlx`), checks whether the target CLI supports completion, and forwards the request to it. As a fallback, it runs the CLI through the package manager, as in `pnpm my-cli complete -- …`, so locally installed binaries resolve. The same works for `npm exec`, `yarn` and `bun x`.
 
-Completion is registered against the package-manager binary (`npm`, `pnpm`, `yarn`, `bun`). `npx` and `bunx` are separate commands with no completion of their own, so `npx my-cli <TAB>` / `bunx my-cli <TAB>` won't complete — use `npm exec my-cli` / `bun x my-cli` instead.
+Completion is registered for the package manager binaries themselves: `npm`, `pnpm`, `yarn` and `bun`. `npx` and `bunx` are separate commands with no completion of their own, so `npx my-cli <TAB>` and `bunx my-cli <TAB>` complete nothing. Use `npm exec my-cli` or `bun x my-cli` instead.
 
-## Framework Adapters
+## Framework adapters
 
-tab provides adapters for popular JavaScript CLI frameworks.
+If your CLI is built with CAC, citty or Commander.js, an adapter reads the commands and options you already defined. You only add handlers for the values you want to suggest.
 
-### CAC Integration
+### CAC integration
 
 ```typescript
 import cac from 'cac';
@@ -256,7 +250,7 @@ if (portOption) {
 cli.parse();
 ```
 
-### Citty Integration
+### Citty integration
 
 ```typescript
 import { defineCommand, createMain } from 'citty';
@@ -299,7 +293,7 @@ With citty, setting `handler` on an option after `tab()` returns does not work f
 
 Every subcommand needs a `meta.description`. Without one, `tab()` throws `Invalid meta or missing description.`
 
-### Commander.js Integration
+### Commander.js integration
 
 ```typescript
 import { Command, Option } from 'commander';
@@ -371,9 +365,9 @@ if (sourceArg) {
 program.parse();
 ```
 
-Options defined with Commander's `.choices()` are picked up automatically — no custom handler needed. For positional arguments, the adapter reads argument definitions from your commands; add handlers via `arguments.get('name')` when you need custom suggestions.
+Options defined with Commander's `.choices()` complete automatically, with no handler. The adapter also reads positional arguments from your commands. Add a handler through `arguments.get('name')` when you want to suggest values for one.
 
-The Commander integration supports customising the command name used to generate shell completion scripts. The default is `complete`. If you use a custom name like `completion`, it appears in help as `completion <shell>`, while runtime suggestions stay on the hidden `complete -- [args...]` command. Use your custom command when generating shell scripts:
+You can rename the command that generates shell completion scripts. The default is `complete`. If you use a custom name like `completion`, it appears in help as `completion <shell>`, while runtime suggestions stay on the hidden `complete -- [args...]` command. Use your custom command when generating shell scripts:
 
 ```javascript
 const completion = tab(program, {
@@ -381,9 +375,9 @@ const completion = tab(program, {
 });
 ```
 
-## How It Works
+## How it works
 
-tab uses a standardized completion protocol that any CLI can implement:
+tab's completion protocol is two commands, and any CLI can implement it, with or without tab:
 
 ```bash
 # Generate shell completion script
@@ -393,7 +387,7 @@ my-cli complete zsh
 my-cli complete -- dev --port ""
 ```
 
-**Output Format:**
+The second command prints the suggestions:
 
 ```text
 3000	Development port
@@ -419,15 +413,12 @@ fish does not support `8` and `16`, and completes any file name instead.
 
 ## Contributing
 
-We welcome contributions! tab's architecture makes it easy to add support for new package managers or CLI frameworks.
+Contributions are welcome, especially support for more package managers and CLI frameworks. Head to the [tab repository](https://github.com/bombshell-dev/tab) to get started.
 
 ## Acknowledgments
 
-tab was inspired by the great [Cobra](https://github.com/spf13/cobra/) project, which set the standard for CLI tooling in the Go ecosystem.
+tab was inspired by Go's [Cobra](https://github.com/spf13/cobra/), which set the standard for CLI completions in Go.
 
-## Adoption Support
+## Adoption support
 
-We want to make it as easy as possible for the JS ecosystem to enjoy great autocompletions.  
-We at [Thundraa](https://thundraa.com) would be happy to help any open source CLI utility adopt tab.
-If you maintain a CLI and would like autocompletions set up for your users, just [drop the details in our _Adopting tab_ discussion](https://github.com/bombshell-dev/tab/discussions/61).  
-We'll gladly help and even open a PR to get you started.
+We at [Thundraa](https://thundraa.com) are happy to help any open source CLI adopt tab. If you maintain one and want completions for your users, [drop the details in the _Adopting tab_ discussion](https://github.com/bombshell-dev/tab/discussions/61). We'll help, and we can even open a PR to get you started.
