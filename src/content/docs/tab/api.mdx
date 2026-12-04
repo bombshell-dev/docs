@@ -52,7 +52,7 @@ The third argument is the handler when it is a function, and the short alias whe
 
 ### command.argument(name, handler?, variadic?)
 
-Declares a positional argument and returns the command. Arguments complete in the order you declare them. Pass `true` as `variadic` to let the last argument repeat. See [Positional Arguments](/docs/tab/#positional-arguments).
+Declares a positional argument and returns the command. Arguments complete in the order you declare them. Pass `true` as `variadic` to let the last argument repeat. See [Positional arguments](/docs/tab/#positional-arguments).
 
 ### Handlers
 
@@ -72,7 +72,7 @@ type ArgumentHandler = (
 ) => void;
 ```
 
-A handler calls `complete(value, description)` once per suggestion. tab prints only the suggestions that start with what the user has typed. `this` is the option or argument being completed. `options` holds the command's declared options keyed by name, not the values on the command line.
+A handler calls `complete(value, description)` once per suggestion. tab prints only the suggestions that start with what the user has typed. `this` is the option or argument being completed. `options` holds the command's declared options keyed by name. It doesn't hold the values typed on the command line.
 
 Handlers run synchronously. Suggestions added after an `await` are lost, so read any data your handler needs synchronously.
 
@@ -90,7 +90,7 @@ Same as `t.setup(name, executable, shell)`, with the shell first.
 
 ### ShellCompDirective
 
-The directive values that end every completion response. See [How It Works](/docs/tab/#how-it-works). tab always sends `ShellCompDirectiveNoFileComp` (`4`).
+The directive values that end every completion response. See [How it works](/docs/tab/#how-it-works). tab always sends `ShellCompDirectiveNoFileComp` (`4`).
 
 ## Framework adapters
 
@@ -102,7 +102,7 @@ Each adapter reads your CLI definition, adds a `complete` command to it, and ret
 | `@bomb.sh/tab/citty` | `tab(command, config?)`, returns `Promise<RootCommand>` | citty `^0.1.6` or `^0.2.0` |
 | `@bomb.sh/tab/commander` | `tab(program, options?)`, returns `RootCommand` | commander `^13.1.0`, `^14.0.0`, or `^15.0.0` |
 
-The Commander adapter's `options` takes only `completionCommandName`. See [Commander.js Integration](/docs/tab/#commanderjs-integration).
+The Commander adapter's `options` takes only `completionCommandName`. See [Commander.js integration](/docs/tab/#commanderjs-integration).
 
 ### config
 
@@ -116,7 +116,7 @@ interface CompletionConfig {
 }
 ```
 
-tab does not export this type. See [Citty Integration](/docs/tab/#citty-integration) for an example.
+tab does not export this type. See [Citty integration](/docs/tab/#citty-integration) for an example.
 
 ### The returned RootCommand
 
