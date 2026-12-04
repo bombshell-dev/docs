@@ -367,6 +367,8 @@ program.parse();
 
 Options defined with Commander's `.choices()` complete automatically, with no handler. The adapter also reads positional arguments from your commands. Add a handler through `arguments.get('name')` when you want to suggest values for one.
 
+Completions follow the same option rules as Commander. By default Commander accepts root options after a subcommand, so `my-cli serve --` suggests `--logLevel` next to `--port`. If you call `program.enablePositionalOptions()`, root options only complete before the subcommand.
+
 You can rename the command that generates shell completion scripts. The default is `complete`. If you use a custom name like `completion`, it appears in help as `completion <shell>`, while runtime suggestions stay on the hidden `complete -- [args...]` command. Use your custom command when generating shell scripts:
 
 ```javascript
