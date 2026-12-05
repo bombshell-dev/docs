@@ -13,8 +13,6 @@ const byTheme = (dark, light) => ({ theme }) =>
 
 const docsRoot = fileURLToPath(new URL(".", import.meta.url));
 
-const site = "https://bomb.sh/docs/";
-
 // https://astro.build/config
 export default defineConfig({
 	site: "https://bomb.sh/",
@@ -111,6 +109,7 @@ export default defineConfig({
 					},
 				})],
 			},
+			routeMiddleware: "./src/routeData.ts",
 			editLink: {
 				baseUrl: "https://github.com/bombshell-dev/docs/edit/main/",
 			},
@@ -120,20 +119,6 @@ export default defineConfig({
 					attrs: {
 						rel: "stylesheet",
 						href: "https://use.typekit.net/bst3mzh.css?v=7",
-					},
-				},
-				{
-					tag: "meta",
-					attrs: {
-						name: "og:image",
-						content: `${site}og-docs.png`,
-					},
-				},
-				{
-					tag: "meta",
-					attrs: {
-						name: "twitter:image",
-						content: `${site}og-docs.png`,
 					},
 				},
 				{
