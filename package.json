@@ -37,6 +37,7 @@
     "starlight-sidebar-topics": "^0.9.0"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "astro-vtbot": "^3.1.0",
     "remark": "^15.0.1",
     "remark-gfm": "^4.0.1",
