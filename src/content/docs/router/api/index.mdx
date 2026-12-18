@@ -1,9 +1,9 @@
 ---
 title: API reference
-description: Every export of @bomb.sh/router 0.8.0, grouped by what it does
+description: Every export of @bomb.sh/router 0.8.2, grouped by what it does
 ---
 
-This page lists every export of `@bomb.sh/router` 0.8.0. Signatures leave out generic parameters, because TypeScript infers them from your definitions.
+This page lists every export of `@bomb.sh/router` 0.8.2. Signatures leave out generic parameters, because TypeScript infers them from your definitions.
 
 ## Definitions
 
@@ -222,7 +222,7 @@ type ListModel = ModelOf<typeof app, "/pr/list">; // { limit: number }
 | `Definition<N>` | A name and an optional description. |
 | `Route<N, M, P>` | A route named `N` that supports methods `M`. |
 | `AnyRoute` | Any route. |
-| `CommandZero` | The type of a `command()` before any elements are applied. |
+| `Command<N, M, P>` | The route that `command()` returns. Its namespace has the related types `Command.Element`, `Command.Done`, `Command.Next`, and `Command.Result`. |
 | `RouteZero` | The type of a `route()` before any elements are applied. |
 | `Param<K, T, C>` | A parameter named `K` with value type `T`. |
 | `Literal` | A token that came after `--`, with its `text` and its `index` in `argv`. An intent's `literals` lists them in order. |
@@ -240,3 +240,6 @@ These describe the parser's internals. Applications do not need them.
 | `Rest` | The input left after a parse phase. |
 | `Transform` | The input and output types of a custom transform. |
 | `TransformElement<F>` | An element created with `mark()`. |
+| `ModelElement<F>` | An element that changes a route's model. `option()`, `toggle()`, `argument()`, and `transform()` return one. |
+| `ParamModel<K, V>` | The model change a parameter makes: it adds the key `K` with a value of type `V`. |
+| `Extension<E>` | The element that `extend()` returns. |
