@@ -145,7 +145,7 @@ With `["dash", "copilot"]` installed:
 | `gh dash --help` | `HELP /dash` |
 | `gh nope` | `unprocessable-content` with ``unexpected: `nope` `` |
 
-Routes added by `dynamic()` exist only at runtime, so the result type does not list them. In 0.8.0, `result.route` is typed as the statically declared routes only. To branch on an added route, read it as a `string`:
+Routes added by `dynamic()` exist only at runtime, so the result type does not list them. `result.route` is typed as the statically declared routes only. To branch on an added route, read it as a `string`:
 
 ```ts twoslash
 import process from "node:process";

@@ -15,8 +15,8 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1
       '@bomb.sh/router':
-        specifier: ^0.8.0
-        version: 0.8.0
+        specifier: ^0.8.2
+        version: 0.8.2
       '@bomb.sh/tty':
         specifier: ^0.11.0
         version: 0.11.0
@@ -243,9 +243,9 @@ packages:
   '@bomb.sh/args@0.3.1':
     resolution: {integrity: sha512-CwxKrfgcorUPP6KfYD59aRdBYWBTsfsxT+GmoLVnKo5Tmyoqbpo0UNcjngRMyU+6tiPbd18RuIYxhgAn44wU/Q==}
 
-  '@bomb.sh/router@0.8.0':
-    resolution: {integrity: sha512-9Y0fA76+dlFL8aRf8PVfgXrI0qHr4GQrLLv09E75tGRqCtCI5+E/ZzLnyTGJMo/j4CzYt44c4jdXDLv+m9/g9g==}
-    engines: {node: '>= 20'}
+  '@bomb.sh/router@0.8.2':
+    resolution: {integrity: sha512-U62KYxaWGuujuopBXMEgtni2OLRyVOS1txwSr46o+0O0DJnWyGYMHlzRL5ytDyM6i8venDArf5lJGoDuMFFCGg==}
+    engines: {node: '>=20'}
 
   '@bomb.sh/tty@0.11.0':
     resolution: {integrity: sha512-FKjci6DLh0ci0ILpYw62iAS8vPfz5nkVNFg7x927L7vcIVKxFKwwh3MfHF5so12O5Lri+9MR/WSta0aYvSlyxg==}
@@ -3622,7 +3622,7 @@ snapshots:
 
   '@bomb.sh/args@0.3.1': {}
 
-  '@bomb.sh/router@0.8.0':
+  '@bomb.sh/router@0.8.2':
     dependencies:
       '@standard-schema/spec': 1.1.0
 
