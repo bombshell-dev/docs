@@ -39,7 +39,7 @@ Install `@bomb.sh/router` with your package manager:
 
 ## Requirements
 
-- **ES modules:** The package ships ES modules only.
+- **ES modules:** The package ships ES modules only. Since 0.8.2, CommonJS projects can load it with `require()` on Node.js 20.19+ or 22.12+. TypeScript projects that compile to CommonJS need `module` set to `node20` or `nodenext`.
 - **Node.js 20 or later:** Deno and Bun run it too.
 - **TypeScript types included:** No separate `@types` package is needed.
 
