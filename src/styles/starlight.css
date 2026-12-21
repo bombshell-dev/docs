@@ -13,7 +13,7 @@
 
     /* Heading baseline: one notch smaller than Starlight's wide-viewport
        scale; the full-size scale only applies at desktop widths (below) */
-    --sl-text-h1: var(--sl-text-5xl);
+    --sl-text-h1: var(--sl-text-4xl);
     --sl-text-h2: var(--sl-text-2xl);
     --sl-text-h3: var(--sl-text-xl);
     --sl-text-h4: var(--sl-text-lg);
@@ -118,7 +118,7 @@
   /* Full-size heading scale on desktop viewports only */
   @media (min-width: 72rem) {
     :root {
-      --sl-text-h1: var(--sl-text-6xl);
+      --sl-text-h1: var(--sl-text-5xl);
       --sl-text-h2: var(--sl-text-4xl);
       --sl-text-h3: var(--sl-text-3xl);
       --sl-text-h4: var(--sl-text-2xl);
@@ -706,11 +706,23 @@ ul.starlight-sidebar-topics
 
 /* Tablet only: drop the title panel's top padding and the h1's default top
    margin — they only add dead space above the title and force the topics
-   list to stretch further to keep the shared rule aligned. Desktop keeps
-   its larger title spacing. */
+   list to stretch further to keep the shared rule aligned. */
 @media (min-width: 50rem) and (max-width: 71.9375rem) {
   main .content-panel:first-of-type {
     padding-block-start: 0;
+  }
+
+  main h1#_top {
+    margin-top: 0;
+  }
+}
+
+/* Desktop: a 6rem title row with the h1's line box centered in it */
+@media (min-width: 72rem) {
+  main .content-panel:first-of-type {
+    padding-block: calc(
+      (6rem - var(--sl-text-h1) * var(--sl-line-height-headings)) / 2
+    );
   }
 
   main h1#_top {
