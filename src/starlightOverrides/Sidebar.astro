@@ -62,6 +62,18 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 		location.assign(select.value);
 	});
 
+	// Coming back through the back/forward cache restores the switcher as it
+	// was left: set to the next page's project, with its accent held there.
+	// Put it back on this page's project.
+	addEventListener("pageshow", (event) => {
+		if (!event.persisted) return;
+		const select = document.querySelector<HTMLSelectElement>("#topics-select");
+		if (!select) return;
+		for (const animation of select.getAnimations({ subtree: true })) animation.cancel();
+		const current = [...select.options].find((o) => o.defaultSelected);
+		if (current) select.value = current.value;
+	});
+
 	// Slide the new label in from the side of the chosen project, matching
 	// the sidebar's project-switch transition (transitions.css)
 	function slideLabel(select: HTMLSelectElement) {

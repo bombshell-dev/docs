@@ -55,14 +55,23 @@ const markdownHref =
 		for (const [name, value] of Object.entries(handoff.vars))
 			root.style.setProperty(name, value);
 		if (handoff.settle) root.setAttribute("data-vt-settle", "");
-		// Start from the old page's accent; the module script eases it over.
-		// The switcher already moved to this page's accent eagerly
-		// (Sidebar.astro), so pin it there first.
+		// Ease the page from the old page's accent to this one's in OKLCH
+		// (pre-mixed keyframes, as in src/lib/accent.ts). As an animation
+		// rather than an inline value, it can't outlive this handler's page
+		// or depend on when the module script runs. The switcher already
+		// moved to this accent eagerly (Sidebar.astro), so pin it there.
+		const accent = getComputedStyle(root).getPropertyValue("--accent");
 		const select = document.getElementById("topics-select");
-		if (select)
-			select.style.setProperty("--accent", getComputedStyle(root).getPropertyValue("--accent"));
-		root.style.setProperty("--accent", handoff.accent);
-		window.__vtAccentFrom = handoff.accent;
+		if (select) select.style.setProperty("--accent", accent);
+		if (handoff.accent && handoff.accent !== accent) {
+			const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+			root.animate(
+				Array.from({ length: 13 }, (_, i) => ({
+					"--accent": `color-mix(in oklch, ${handoff.accent}, ${accent} ${(i / 12) * 100}%)`,
+				})),
+				{ duration: reduce ? 0 : 450, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+			);
+		}
 
 		// Direction for the regions (transitions.css: --vt-dir): back through
 		// history, or the projects' order when switching projects
@@ -121,7 +130,6 @@ const markdownHref =
 </script>
 
 <script>
-	import { animateAccent } from "../lib/accent.ts";
 	import { TOPICS, topicOf } from "../lib/topics.ts";
 
 	// Animated table-of-contents marker: replaces the static per-link
@@ -381,15 +389,6 @@ const markdownHref =
 			sessionStorage.setItem(HANDOFF_KEY, JSON.stringify(handoff));
 		} catch {}
 	});
-
-	// Ease the page from the old page's accent (applied by the reveal script
-	// above) to this one's in OKLCH.
-	const accentFrom = (window as any).__vtAccentFrom as string | undefined;
-	if (accentFrom) {
-		root.style.removeProperty("--accent");
-		const accent = getComputedStyle(root).getPropertyValue("--accent");
-		animateAccent(root, accentFrom, accent);
-	}
 
 	function clearSettle() {
 		root.removeAttribute("data-vt-settle");
