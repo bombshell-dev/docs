@@ -143,3 +143,14 @@ test("passes non-docs requests through untouched", async () => {
 	assert.equal(await res.text(), "passthrough:https://bomb.sh/other");
 	assert.equal(calls.length, 0);
 });
+
+test("compares ETags weakly, ignoring the W/ prefix", async () => {
+	const { app } = appWith((url) =>
+		url.pathname === "/docs/args/api/" ? html() : undefined,
+	);
+	const etag = (await app.request("https://bomb.sh/docs/args/api/")).headers.get("ETag")!;
+	const res = await app.request("https://bomb.sh/docs/args/api/", {
+		headers: { "If-None-Match": `"other", ${etag.replace(/^W\//, "")}` },
+	});
+	assert.equal(res.status, 304);
+});

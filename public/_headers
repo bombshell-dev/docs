@@ -4,7 +4,7 @@
   Cross-Origin-Resource-Policy: cross-origin
   Referrer-Policy: strict-origin-when-cross-origin
   Vary: Accept
-  Cache-Control: public, max-age=86400, stale-while-revalidate=86400
+  Cache-Control: public, max-age=60, must-revalidate
 
 /docs/_astro/*
   ! Cache-Control
