@@ -45,6 +45,7 @@ export default defineConfig({
 				Footer: "./src/starlightOverrides/Footer.astro",
 				MarkdownContent: "./src/starlightOverrides/MarkdownContent.astro",
 				MobileMenuFooter: "./src/starlightOverrides/MobileMenuFooter.astro",
+				Sidebar: "./src/starlightOverrides/Sidebar.astro",
 			},
 			expressiveCode: {
 				themes: ecThemes,

@@ -1,0 +1,62 @@
+---
+import Default from "@astrojs/starlight/components/Sidebar.astro";
+import Topics from "starlight-sidebar-topics/components/Sidebar.astro";
+import { topicOf } from "../lib/topics.ts";
+
+const { hasSidebar } = Astro.locals.starlightRoute;
+const { isPageWithTopic, topics } = Astro.locals.starlightSidebarTopics;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+
+{/* Browsers with customizable <select> get a dropdown; others keep the
+    plugin's link list. CSS decides which one shows. */}
+{
+	hasSidebar && isPageWithTopic && (
+		<div class="topics-switcher">
+			<label for="topics-select" class="sr-only">Project</label>
+			<select id="topics-select" class="topics-select">
+				<button>
+					<selectedcontent />
+				</button>
+				{topics.map((topic) => {
+					const meta = topicOf(topic.link.replace(base, ""));
+					return (
+						<option
+							value={topic.link}
+							selected={topic.isCurrent}
+							data-accent={meta?.accent.dark}
+							style={meta && `--topic-accent: hsl(${meta.accent.dark})`}
+						>
+							<span class="starlight-sidebar-topics-icon" data-topic={meta?.id} aria-hidden="true" />
+							<span class="topics-select-label">{topic.label}</span>
+						</option>
+					);
+				})}
+			</select>
+			<Topics />
+		</div>
+	)
+}
+<Default><slot /></Default>
+
+<script>
+	import { navigate } from "astro:transitions/client";
+
+	const root = document.documentElement;
+
+	// Delegated so it survives the sidebar being swapped on navigation.
+	document.addEventListener("change", (event) => {
+		const select = event.target;
+		if (!(select instanceof HTMLSelectElement) || select.id !== "topics-select")
+			return;
+		// Switch the accent now instead of after the view transition; the new
+		// page's own accent takes over once it is swapped in.
+		const accent = select.selectedOptions[0]?.dataset.accent;
+		if (accent) root.style.setProperty("--sl-color-accent-hsl", accent);
+		navigate(select.value);
+	});
+
+	document.addEventListener("astro:after-swap", () => {
+		root.style.removeProperty("--sl-color-accent-hsl");
+	});
+</script>

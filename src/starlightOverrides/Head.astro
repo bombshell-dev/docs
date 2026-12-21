@@ -101,10 +101,19 @@ const markdownHref =
 	// the topics are taller. Re-measures on viewport resizes and web-font
 	// reflows.
 	const tabletRange = window.matchMedia("(min-width: 50rem)");
+	// Viewport y of an element's last-line text baseline, via a zero-size probe.
+	function baselineOf(el: Element) {
+		const probe = document.createElement("span");
+		probe.style.cssText = "display:inline-block;width:0;height:0";
+		el.append(probe);
+		const y = probe.getBoundingClientRect().bottom;
+		probe.remove();
+		return y;
+	}
 	let titlePanelObserver;
 	function alignTopicsRule() {
 		titlePanelObserver?.disconnect();
-		const topics = document.querySelector(".starlight-sidebar-topics");
+		const topics = document.querySelector(".topics-switcher");
 		const panels = document.querySelectorAll(".content-panel");
 		if (!(topics instanceof HTMLElement) || panels.length < 2) return;
 		const titlePanel = panels[0];
@@ -112,6 +121,7 @@ const markdownHref =
 		const update = () => {
 			topics.style.removeProperty("--topics-rule-offset");
 			titlePanel.style.removeProperty("min-height");
+			topics.querySelector<HTMLElement>(".topics-select")?.style.removeProperty("padding-bottom");
 			if (!tabletRange.matches) return;
 			// The sidebar is fixed, so its rects are already scroll-independent;
 			// content rects need the scroll offset added back.
@@ -128,6 +138,16 @@ const markdownHref =
 			const panelDocY = titlePanel.getBoundingClientRect().top + window.scrollY;
 			if (lineY - panelDocY > titlePanel.getBoundingClientRect().height + 0.5)
 				titlePanel.style.minHeight = `${lineY - panelDocY}px`;
+
+			// Sit the project select's label on the page title's baseline.
+			const select = topics.querySelector(".topics-select");
+			const label = select?.querySelector("selectedcontent .topics-select-label");
+			const title = titlePanel.querySelector("h1");
+			if (select instanceof HTMLElement && label && title && select.offsetHeight) {
+				const padding = parseFloat(getComputedStyle(select).paddingBottom);
+				const shift = baselineOf(label) - (baselineOf(title) + window.scrollY);
+				select.style.paddingBottom = `${Math.max(0, padding + shift)}px`;
+			}
 
 			// Clamp the nav search so its right bar lands on the content/TOC
 			// boundary (mirroring the left bar on the sidebar boundary). The +2
