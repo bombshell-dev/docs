@@ -418,6 +418,10 @@
     box-shadow: 0 8px 24px color-mix(in srgb, #000 35%, transparent);
   }
 
+  .expressive-code .twoslash .twoslash-hover {
+    border-bottom-style: solid;
+  }
+
   .expressive-code .twoslash-popup-docs,
   .expressive-code .twoslash-popup-docs-tags {
     font-family: var(--sl-font);

@@ -1,26 +1,38 @@
-// Monochrome Expressive Code themes: pure black & white, with hierarchy
-// carried by grayscale dimming and font style instead of hue — code blocks
-// read like the bomb.sh hero (white on black in a hairline frame). Terminal
-// ANSI colors keep the brand palette so rendered terminal output still pops.
+// Expressive Code themes: black & white, with hierarchy carried by luminance
+// instead of font weight. Names are brightest, keywords sit a step back,
+// punctuation and comments recede. Brand hues are layered in at low chroma so
+// they tint rather than shout. Values are derived from OKLCH (noted inline) so
+// each role keeps the same lightness step across hues. Terminal ANSI colors
+// keep the full brand palette so rendered terminal output still pops.
 import { ExpressiveCodeTheme } from "@astrojs/starlight/expressive-code";
 
 const palette = {
 	dark: {
 		bg: "#000000",
-		fg: "#f4f5f9", // --color-gray-20
-		bright: "#ffffff",
-		string: "#a9abb6", // --color-gray-40
-		punctuation: "#6c6e79", // --color-gray-60
-		comment: "#484a54", // --color-gray-70
+		bright: "#f8f8f8", // oklch(0.98 0 0)
+		fg: "#dddee1", // oklch(0.90 0.005 270)
+		keyword: "#a8abb1", // oklch(0.74 0.01 270)
+		doc: "#ae77a2", // oklch(0.64 0.09 335), pink
+		docTag: "#e490d2", // oklch(0.76 0.13 335), pink
+		string: "#9bdda8", // oklch(0.84 0.10 150), green
+		type: "#89dae3", // oklch(0.84 0.08 205), cyan
+		constant: "#eacf83", // oklch(0.86 0.10 90), yellow
+		punctuation: "#7e8086", // oklch(0.60 0.01 270)
+		comment: "#787a80", // oklch(0.58 0.01 270)
 		selection: "#97979b33",
 	},
 	light: {
 		bg: "#ffffff",
-		fg: "#191b23", // --color-gray-90
-		bright: "#000000",
-		string: "#484a54", // --color-gray-70
-		punctuation: "#8a8e9b", // --color-gray-50
-		comment: "#a9abb6", // --color-gray-40
+		bright: "#0b0b0b", // oklch(0.15 0 0)
+		fg: "#27292e", // oklch(0.28 0.01 270)
+		keyword: "#616369", // oklch(0.50 0.01 270)
+		doc: "#a14d92", // oklch(0.55 0.14 335), pink
+		docTag: "#a21f8f", // oklch(0.50 0.20 335), pink
+		string: "#137738", // oklch(0.50 0.13 150), green
+		type: "#007187", // oklch(0.50 0.10 215), cyan
+		constant: "#9d6300", // oklch(0.55 0.12 70), yellow
+		punctuation: "#7e8086", // oklch(0.60 0.01 270)
+		comment: "#787a80", // oklch(0.58 0.01 270)
 		selection: "#97979b33",
 	},
 };
@@ -50,6 +62,23 @@ function makeTheme(name, type, c) {
 			},
 			{
 				scope: [
+					"comment.block.documentation",
+					"comment.block.documentation variable",
+					"comment.block.documentation entity.name.type",
+					"comment.block.documentation punctuation",
+					"comment.block.documentation punctuation.definition.comment",
+				],
+				settings: { foreground: c.doc, fontStyle: "italic" },
+			},
+			{
+				scope: [
+					"storage.type.class.jsdoc",
+					"punctuation.definition.block.tag.jsdoc",
+				],
+				settings: { foreground: c.docTag, fontStyle: "italic" },
+			},
+			{
+				scope: [
 					"punctuation",
 					"meta.brace",
 					"punctuation.definition.tag",
@@ -63,10 +92,9 @@ function makeTheme(name, type, c) {
 					"storage.type",
 					"storage.modifier",
 					"keyword.control",
-					"entity.name.tag",
 					"punctuation.definition.keyword",
 				],
-				settings: { foreground: c.bright, fontStyle: "bold" },
+				settings: { foreground: c.keyword },
 			},
 			{
 				scope: [
@@ -79,19 +107,30 @@ function makeTheme(name, type, c) {
 			},
 			{
 				scope: [
-					"entity.name.function",
-					"support.function",
-					"meta.function-call entity.name.function",
-					"variable.function",
 					"entity.name.type",
 					"entity.name.class",
 					"support.type",
 					"support.class",
 					"entity.other.inherited-class",
+					"entity.name.tag",
+				],
+				settings: { foreground: c.type },
+			},
+			{
+				scope: [
 					"constant.numeric",
 					"constant.language",
 					"constant.character",
 					"constant.other",
+				],
+				settings: { foreground: c.constant },
+			},
+			{
+				scope: [
+					"entity.name.function",
+					"support.function",
+					"meta.function-call entity.name.function",
+					"variable.function",
 					"variable.other.constant",
 					"entity.other.attribute-name",
 					"support.type.property-name.json",
@@ -114,11 +153,11 @@ function makeTheme(name, type, c) {
 				scope: ["invalid", "markup.deleted"],
 				settings: { foreground: c.punctuation },
 			},
-			{ scope: ["markup.inserted"], settings: { foreground: c.bright } },
-			{ scope: ["markup.changed"], settings: { foreground: c.string } },
+			{ scope: ["markup.inserted"], settings: { foreground: c.string } },
+			{ scope: ["markup.changed"], settings: { foreground: c.constant } },
 			{
 				scope: ["markup.heading", "entity.name.section"],
-				settings: { foreground: c.bright, fontStyle: "bold" },
+				settings: { foreground: c.bright },
 			},
 			{ scope: ["markup.bold"], settings: { fontStyle: "bold" } },
 			{ scope: ["markup.italic"], settings: { fontStyle: "italic" } },

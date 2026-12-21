@@ -48,6 +48,8 @@ export default defineConfig({
 			},
 			expressiveCode: {
 				themes: ecThemes,
+				// The theme sets its own contrast ladder; don't let EC flatten it.
+				minSyntaxHighlightingColorContrast: 0,
 				styleOverrides: {
 					codeFontFamily: '"dm-mono", ui-monospace, monospace',
 					uiFontFamily: '"dm-mono", ui-monospace, monospace',
