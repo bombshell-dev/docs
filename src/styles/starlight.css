@@ -18,9 +18,13 @@
     --sl-text-h3: var(--sl-text-xl);
     --sl-text-h4: var(--sl-text-lg);
     --sl-color-accent-hsl: 311 100% 50%;
-    --sl-color-accent-low: hsl(var(--sl-color-accent-hsl) / 0.1);
-    --sl-color-accent: hsl(var(--sl-color-accent-hsl) / 0.9);
-    --sl-color-accent-high: hsl(var(--sl-color-accent-hsl) / 1);
+    /* The page accent as one animatable color (registered below); switching
+       projects animates it in OKLCH (Sidebar.astro). Rules that override
+       the hsl triple per element use hsl() directly. */
+    --accent: hsl(var(--sl-color-accent-hsl));
+    --sl-color-accent-low: color-mix(in oklab, var(--accent) 10%, transparent);
+    --sl-color-accent: color-mix(in oklab, var(--accent) 90%, transparent);
+    --sl-color-accent-high: var(--accent);
 
     --sl-color-bg: var(--background);
     --sl-color-bg-nav: var(--background);
@@ -39,7 +43,7 @@
 
     scrollbar-width: thin;
     scrollbar-gutter: stable;
-    scrollbar-color: hsl(var(--sl-color-accent-hsl)) var(--surface-fill);
+    scrollbar-color: var(--accent) var(--surface-fill);
   }
 
   ::selection {
@@ -201,7 +205,10 @@
     border-left: 1px solid transparent;
     position: relative;
 
-    &::before {
+    /* The rule: a pseudo-element without JS; Head.astro swaps in a real
+       .toc-rule element so view transitions can name it */
+    &:not(.has-marker)::before,
+    .toc-rule {
       content: "";
       position: absolute;
       top: 0;
@@ -213,6 +220,7 @@
         var(--surface-border-highlight),
         var(--surface-border-fill)
       );
+      pointer-events: none;
     }
 
     a {
@@ -221,7 +229,7 @@
     }
 
     [aria-current] {
-      border-left-color: hsl(var(--sl-color-accent-hsl) / 0.9);
+      border-left-color: color-mix(in oklab, var(--accent) 90%, transparent);
       font-weight: 600;
       color: var(--separator-fill);
     }
@@ -236,7 +244,7 @@
       position: absolute;
       left: 0;
       width: 2px;
-      background: hsl(var(--sl-color-accent-hsl) / 0.9);
+      background: color-mix(in oklab, var(--accent) 90%, transparent);
       transition:
         top 250ms cubic-bezier(0.23, 1, 0.32, 1),
         height 250ms cubic-bezier(0.23, 1, 0.32, 1);
@@ -305,13 +313,13 @@
     transition: color 120ms cubic-bezier(0.23, 1, 0.32, 1);
 
     &:is(:hover, :focus-visible) {
-      color: hsl(var(--sl-color-accent-hsl));
+      color: var(--accent);
     }
 
     /* Links wrapping code chips: accent at rest (so the underline matches
        the chip), flipping to white on hover — the inverse of plain links */
     &:has(> code) {
-      color: hsl(var(--sl-color-accent-hsl));
+      color: var(--accent);
 
       &:is(:hover, :focus-visible) {
         color: var(--color-white-100);
@@ -325,7 +333,7 @@
 
   /* Inline code — bomb.sh gradient chip, tinted by the topic accent */
   .sl-markdown-content code:not(:where(.not-content *)):not(pre *) {
-    --color: hsl(var(--sl-color-accent-hsl));
+    --color: var(--accent);
     font-family: var(--sl-font-mono);
     color: var(--color);
     transition:
@@ -444,16 +452,16 @@
     }
 
     ul.top-level a:not([aria-current="page"]):is(:hover, :focus-visible) {
-      --c-start: hsl(var(--sl-color-accent-hsl) / 100%);
-      --c-end: hsl(var(--sl-color-accent-hsl) / 50%);
+      --c-start: var(--accent);
+      --c-end: color-mix(in oklab, var(--accent) 50%, transparent);
       border-color: var(--sl-color-accent);
       color: var(--color-gray-100);
       background: linear-gradient(to right, var(--c-start), var(--c-end));
     }
 
     [aria-current="page"] {
-      --c-start: hsl(var(--sl-color-accent-hsl) / 5%);
-      --c-end: hsl(var(--sl-color-accent-hsl) / 30%);
+      --c-start: color-mix(in oklab, var(--accent) 5%, transparent);
+      --c-end: color-mix(in oklab, var(--accent) 30%, transparent);
       color: var(--sl-color-accent);
       background: linear-gradient(to right, var(--c-start), var(--c-end));
       border-color: var(--sl-color-accent);
@@ -738,6 +746,12 @@ ul.starlight-sidebar-topics
   border-top: 1px solid var(--sl-color-hairline-light);
 }
 
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
 /* Registered so `1cap` resolves where it's declared (at the page title's
    font size) instead of in each element that reads it */
 @property --title-cap {
@@ -811,11 +825,11 @@ ul.starlight-sidebar-topics
 
     /* The label always carries the current project's accent */
     & selectedcontent .topics-select-label {
-      color: hsl(var(--sl-color-accent-hsl) / 1);
+      color: var(--accent);
     }
 
     &:focus-visible > button {
-      outline: 2px solid hsl(var(--sl-color-accent-hsl) / 1);
+      outline: 2px solid var(--accent);
       outline-offset: -2px;
     }
 

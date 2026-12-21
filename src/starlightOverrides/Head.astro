@@ -3,6 +3,7 @@ import Default from "@astrojs/starlight/components/Head.astro";
 import VtbotStarlight from "astro-vtbot/components/starlight/Base.astro";
 import "@fontsource-variable/inter";
 import "/src/styles/starlight.css";
+import "/src/styles/transitions.css";
 import { topicOf } from "../lib/topics.ts";
 
 const accent = topicOf(Astro.locals.starlightRoute.id)?.accent;
@@ -20,7 +21,7 @@ const markdownHref =
 )}
 
 {/* replaceSidebarContent: sidebar content differs per topic (starlight-sidebar-topics) */}
-<VtbotStarlight replaceSidebarContent transition:animate="fade">
+<VtbotStarlight replaceSidebarContent>
 	<Default><slot /></Default>
 </VtbotStarlight>
 {
@@ -59,6 +60,9 @@ const markdownHref =
 </script>
 
 <script>
+	import { animateAccent } from "../lib/accent.ts";
+	import { TOPICS, topicOf } from "../lib/topics.ts";
+
 	// Animated table-of-contents marker: replaces the static per-link
 	// border with one bar that slides between items as scrolling (or
 	// clicking) moves aria-current.
@@ -68,10 +72,12 @@ const markdownHref =
 		);
 		if (!(list instanceof HTMLElement) || list.classList.contains("has-marker"))
 			return;
+		const rule = document.createElement("span");
+		rule.className = "toc-rule";
 		const marker = document.createElement("span");
 		marker.className = "toc-marker";
 		list.classList.add("has-marker");
-		list.append(marker);
+		list.append(rule, marker);
 
 		const move = () => {
 			const current = list.querySelector("a[aria-current]");
@@ -85,7 +91,11 @@ const markdownHref =
 			marker.style.height = `${rect.height}px`;
 		};
 
+		// Place the marker without sliding in from the top
+		marker.style.transition = "none";
 		move();
+		marker.getBoundingClientRect();
+		marker.style.removeProperty("transition");
 		new MutationObserver(move).observe(list, {
 			subtree: true,
 			attributeFilter: ["aria-current"],
@@ -156,6 +166,198 @@ const markdownHref =
 	}
 	window.addEventListener("resize", clampSearch);
 
+	// Page transition state for transitions.css. The hatch scrolls from the
+	// start of every navigation (data-vt-navigating) and turns the destination
+	// project's accent when the project changes; the skeleton/pulse only shows
+	// when a fetch outlasts LOADING_DELAY. Flags for the incoming page go on
+	// the new document so they survive the root attribute swap.
+	const LOADING_DELAY = 120;
+	const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+	const topicFromUrl = (url: URL) =>
+		topicOf(url.pathname.replace(base, ""))?.id;
+	let loadingTimer: number | undefined;
+
+	// Text the skeleton replaces; keep in sync with transitions.css.
+	const SKELETON_TARGETS = [
+		"main h1#_top",
+		"main .sl-markdown-content :is(p, li, h2, h3, h4, h5, h6, dt, dd, th, td)",
+		".right-sidebar starlight-toc :is(h2, a)",
+	].join();
+
+	// Draw one bar per line box of each on-screen target, sized to the text
+	// so the skeleton keeps its rag. Rects from inline pieces on the same
+	// line (text, links, inline code) merge into one span.
+	function paintSkeleton() {
+		for (const el of document.querySelectorAll<HTMLElement>(SKELETON_TARGETS)) {
+			if (el.dataset.vtPainted !== undefined) continue;
+			const box = el.getBoundingClientRect();
+			if (box.bottom < 0 || box.top > window.innerHeight) continue;
+			el.dataset.vtPainted = "";
+
+			const range = document.createRange();
+			range.selectNodeContents(el);
+			const lines: { top: number; bottom: number; left: number; right: number }[] = [];
+			for (const r of range.getClientRects()) {
+				if (!r.width || !r.height) continue;
+				const line = lines.find((l) => r.top < l.bottom && r.bottom > l.top);
+				if (line) {
+					line.left = Math.min(line.left, r.left);
+					line.right = Math.max(line.right, r.right);
+				} else {
+					lines.push({ top: r.top, bottom: r.bottom, left: r.left, right: r.right });
+				}
+			}
+
+			for (const line of lines) {
+				const height = (line.bottom - line.top) * 0.5;
+				const bar = document.createElement("span");
+				bar.className = "vt-bar";
+				bar.setAttribute("aria-hidden", "true");
+				bar.style.left = `${line.left - box.left}px`;
+				bar.style.top = `${(line.top + line.bottom) / 2 - height / 2 - box.top}px`;
+				bar.style.width = `${line.right - line.left}px`;
+				bar.style.height = `${height}px`;
+				el.append(bar);
+			}
+		}
+	}
+
+	function startLoading() {
+		document.documentElement.setAttribute("data-vt-loading", "");
+		paintSkeleton();
+		window.addEventListener("scroll", paintSkeleton, { passive: true });
+	}
+
+	document.addEventListener("astro:before-preparation", (event) => {
+		const root = document.documentElement;
+		root.setAttribute("data-vt-navigating", "");
+		const toTopic = topicFromUrl(event.to);
+		if (toTopic && toTopic !== topicFromUrl(event.from)) {
+			root.setAttribute("data-vt-hatch-accent", "");
+			root.style.setProperty("--vt-hatch-color", `hsl(${TOPICS[toTopic].accent.dark})`);
+		}
+		clearTimeout(loadingTimer);
+		loadingTimer = window.setTimeout(startLoading, LOADING_DELAY);
+	});
+
+	document.addEventListener("astro:after-preparation", () => {
+		clearTimeout(loadingTimer);
+	});
+
+	// The new page brings its own accent (the inline :root style above); ease
+	// the page from the old accent to it in OKLCH as it swaps in
+	let accentBeforeSwap = "";
+	document.addEventListener("astro:before-swap", () => {
+		accentBeforeSwap = getComputedStyle(document.documentElement).getPropertyValue(
+			"--accent",
+		);
+	});
+
+	document.addEventListener("astro:before-swap", (event) => {
+		// Starlight's TOC only marks the current heading once an idle callback
+		// and IntersectionObserver fire, so the incoming page would render
+		// without a highlight and then pop one in. Mark "Overview" up front;
+		// the TOC element reads its initial current link from the DOM.
+		if (!event.to.hash) {
+			event.newDocument
+				.querySelector('.right-sidebar starlight-toc a[href="#_top"]')
+				?.setAttribute("aria-current", "true");
+		}
+
+		const root = document.documentElement;
+		const next = event.newDocument.documentElement;
+		next.style.setProperty(
+			"--vt-hatch-base",
+			root.style.getPropertyValue("--vt-hatch-base") || "0px",
+		);
+		if (root.hasAttribute("data-vt-navigating")) handOffSettle(next);
+		const fromTopic = topicFromUrl(event.from);
+		const toTopic = topicFromUrl(event.to);
+		if (fromTopic && toTopic && fromTopic !== toTopic) {
+			const order = Object.keys(TOPICS);
+			next.setAttribute(
+				"data-vt-project",
+				order.indexOf(toTopic) > order.indexOf(fromTopic) ? "forward" : "back",
+			);
+		}
+		event.viewTransition.finished.finally(() => {
+			root.removeAttribute("data-vt-project");
+		});
+	});
+
+	// Regions whose grid lines pulse in a wave; keys match the
+	// --vt-pulse-from-* variables in transitions.css
+	const PULSE_REGIONS = {
+		frame: "body",
+		header: "header.header",
+		toc: ".right-sidebar",
+		main: "main",
+		sidebar: ".sidebar-pane",
+	};
+
+	// On the way out of a navigation, the new page picks up the hatch scroll
+	// and color and each region's grid pulse where the old one left off, and
+	// eases them to rest (transitions.css: vt-hatch-settle, vt-pulse-settle).
+	// The hatch stops half a tile further left, which becomes the new
+	// resting offset.
+	function handOffSettle(next: HTMLElement) {
+		const hatch = getComputedStyle(
+			document.querySelector("header.header")!,
+			"::after",
+		);
+		const tile = parseFloat(hatch.getPropertyValue("--vt-hatch-tile"));
+		const offset = parseFloat(
+			hatch.backgroundPositionX.match(/-?[\d.]+(?=px)/)?.[0] ?? "0",
+		);
+		const from = offset % tile;
+		next.style.setProperty("--vt-hatch-from", `${from}px`);
+		next.style.setProperty("--vt-hatch-base", `${from - tile / 2}px`);
+		next.style.setProperty("--vt-hatch-mix-from", hatch.getPropertyValue("--vt-hatch-mix"));
+		const color = document.documentElement.style.getPropertyValue("--vt-hatch-color");
+		if (color) next.style.setProperty("--vt-hatch-color", color);
+
+		for (const [key, selector] of Object.entries(PULSE_REGIONS)) {
+			const el = document.querySelector(selector);
+			if (!el) continue;
+			next.style.setProperty(
+				`--vt-pulse-from-${key}`,
+				getComputedStyle(el).getPropertyValue("--vt-pulse"),
+			);
+		}
+		next.setAttribute("data-vt-settle", "");
+	}
+
+	function clearSettle() {
+		const root = document.documentElement;
+		root.removeAttribute("data-vt-settle");
+		for (const name of ["--vt-hatch-from", "--vt-hatch-mix-from", "--vt-hatch-color"])
+			root.style.removeProperty(name);
+		for (const key of Object.keys(PULSE_REGIONS))
+			root.style.removeProperty(`--vt-pulse-from-${key}`);
+	}
+
+	// The hatch settle is the longest settle animation; its fill holds the
+	// final offset, which matches --vt-hatch-base, so clearing is seamless
+	document.addEventListener("animationend", (event) => {
+		if (event.animationName === "vt-hatch-settle") clearSettle();
+	});
+
+	// after-swap runs before the new page's view-transition snapshot, so the
+	// marker and alignment are already in place when it animates in
+	document.addEventListener("astro:after-swap", () => {
+		const root = document.documentElement;
+		const accent = getComputedStyle(root).getPropertyValue("--accent");
+		animateAccent(root, accentBeforeSwap, accent);
+		// The switcher already moved to this accent eagerly (Sidebar.astro);
+		// keep the new one there instead of replaying the page's fade
+		document
+			.querySelector<HTMLElement>("#topics-select")
+			?.style.setProperty("--accent", accent);
+		window.removeEventListener("scroll", paintSkeleton);
+		initTocMarker();
+		alignTopicsRule();
+		clampSearch();
+	});
 	document.addEventListener("astro:page-load", () => {
 		initTocMarker();
 		alignTopicsRule();
