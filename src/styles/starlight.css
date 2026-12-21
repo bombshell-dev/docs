@@ -447,16 +447,20 @@
       var(--background) 100%
     );
 
+    /* Every link keeps one weight, so moving the current page never
+       re-wraps or widens a label; hover matches the project switcher */
     a {
       border: 1px solid transparent;
+      border-radius: 6px;
+      font-weight: 400;
+      transition:
+        color 120ms ease-out,
+        background-color 120ms ease-out;
     }
 
     ul.top-level a:not([aria-current="page"]):is(:hover, :focus-visible) {
-      --c-start: var(--accent);
-      --c-end: color-mix(in oklab, var(--accent) 50%, transparent);
-      border-color: var(--sl-color-accent);
-      color: var(--color-gray-100);
-      background: linear-gradient(to right, var(--c-start), var(--c-end));
+      color: var(--heading-highlight);
+      background-color: var(--sl-color-gray-6);
     }
 
     [aria-current="page"] {
