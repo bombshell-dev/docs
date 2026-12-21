@@ -1,0 +1,84 @@
+---
+import Default from "@astrojs/starlight/components/Sidebar.astro";
+import Topics from "starlight-sidebar-topics/components/Sidebar.astro";
+import { topicOf } from "../lib/topics.ts";
+
+const { hasSidebar } = Astro.locals.starlightRoute;
+const { isPageWithTopic, topics } = Astro.locals.starlightSidebarTopics;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+
+{/* Browsers with customizable <select> get a dropdown; others keep the
+    plugin's link list. CSS decides which one shows. */}
+{
+	hasSidebar && isPageWithTopic && (
+		<div class="topics-switcher">
+			<label for="topics-select" class="sr-only">Project</label>
+			<select id="topics-select" class="topics-select">
+				<button>
+					<selectedcontent />
+				</button>
+				{topics.map((topic) => {
+					const meta = topicOf(topic.link.replace(base, ""));
+					return (
+						<option
+							value={topic.link}
+							selected={topic.isCurrent}
+							data-accent={meta?.accent.dark}
+							style={meta && `--topic-accent: hsl(${meta.accent.dark})`}
+						>
+							<span class="starlight-sidebar-topics-icon" data-topic={meta?.id} aria-hidden="true" />
+							<span class="topics-select-label">{topic.label}</span>
+						</option>
+					);
+				})}
+			</select>
+			<Topics />
+		</div>
+	)
+}
+<Default><slot /></Default>
+
+<script>
+	import { navigate } from "astro:transitions/client";
+	import { animateAccent } from "../lib/accent.ts";
+
+	// Delegated so it survives the sidebar being swapped on navigation.
+	document.addEventListener("change", (event) => {
+		const select = event.target;
+		if (!(select instanceof HTMLSelectElement) || select.id !== "topics-select")
+			return;
+		// Only the switcher takes the new project's accent right away; the page
+		// follows when the new page is swapped in (Head.astro). The fill holds
+		// it until the sidebar is replaced.
+		const accent = select.selectedOptions[0]?.dataset.accent;
+		if (accent) {
+			animateAccent(
+				select,
+				getComputedStyle(select).getPropertyValue("--accent"),
+				`hsl(${accent})`,
+				{ fill: "forwards" },
+			);
+		}
+		slideLabel(select);
+		navigate(select.value);
+	});
+
+	// Slide the new label in from the side of the chosen project, matching
+	// the sidebar's project-switch transition (transitions.css)
+	function slideLabel(select: HTMLSelectElement) {
+		const label = select.querySelector("selectedcontent");
+		const current = [...select.options].findIndex((o) => o.defaultSelected);
+		if (!label || current === -1) return;
+		const dir = select.selectedIndex > current ? 1 : -1;
+		const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		label.animate(
+			[
+				{ opacity: 0, translate: reduce ? "0" : `${12 * dir}px 0` },
+				{ opacity: 1, translate: "0" },
+			],
+			{ duration: 280, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+		);
+	}
+
+</script>

@@ -13,14 +13,18 @@
 
     /* Heading baseline: one notch smaller than Starlight's wide-viewport
        scale; the full-size scale only applies at desktop widths (below) */
-    --sl-text-h1: var(--sl-text-5xl);
+    --sl-text-h1: var(--sl-text-4xl);
     --sl-text-h2: var(--sl-text-2xl);
     --sl-text-h3: var(--sl-text-xl);
     --sl-text-h4: var(--sl-text-lg);
     --sl-color-accent-hsl: 311 100% 50%;
-    --sl-color-accent-low: hsl(var(--sl-color-accent-hsl) / 0.1);
-    --sl-color-accent: hsl(var(--sl-color-accent-hsl) / 0.9);
-    --sl-color-accent-high: hsl(var(--sl-color-accent-hsl) / 1);
+    /* The page accent as one animatable color (registered below); switching
+       projects animates it in OKLCH (Sidebar.astro). Rules that override
+       the hsl triple per element use hsl() directly. */
+    --accent: hsl(var(--sl-color-accent-hsl));
+    --sl-color-accent-low: color-mix(in oklab, var(--accent) 10%, transparent);
+    --sl-color-accent: color-mix(in oklab, var(--accent) 90%, transparent);
+    --sl-color-accent-high: var(--accent);
 
     --sl-color-bg: var(--background);
     --sl-color-bg-nav: var(--background);
@@ -39,7 +43,7 @@
 
     scrollbar-width: thin;
     scrollbar-gutter: stable;
-    scrollbar-color: hsl(var(--sl-color-accent-hsl)) var(--surface-fill);
+    scrollbar-color: var(--accent) var(--surface-fill);
   }
 
   ::selection {
@@ -118,7 +122,7 @@
   /* Full-size heading scale on desktop viewports only */
   @media (min-width: 72rem) {
     :root {
-      --sl-text-h1: var(--sl-text-6xl);
+      --sl-text-h1: var(--sl-text-5xl);
       --sl-text-h2: var(--sl-text-4xl);
       --sl-text-h3: var(--sl-text-3xl);
       --sl-text-h4: var(--sl-text-2xl);
@@ -201,7 +205,10 @@
     border-left: 1px solid transparent;
     position: relative;
 
-    &::before {
+    /* The rule: a pseudo-element without JS; Head.astro swaps in a real
+       .toc-rule element so view transitions can name it */
+    &:not(.has-marker)::before,
+    .toc-rule {
       content: "";
       position: absolute;
       top: 0;
@@ -213,6 +220,7 @@
         var(--surface-border-highlight),
         var(--surface-border-fill)
       );
+      pointer-events: none;
     }
 
     a {
@@ -221,7 +229,7 @@
     }
 
     [aria-current] {
-      border-left-color: hsl(var(--sl-color-accent-hsl) / 0.9);
+      border-left-color: color-mix(in oklab, var(--accent) 90%, transparent);
       font-weight: 600;
       color: var(--separator-fill);
     }
@@ -236,7 +244,7 @@
       position: absolute;
       left: 0;
       width: 2px;
-      background: hsl(var(--sl-color-accent-hsl) / 0.9);
+      background: color-mix(in oklab, var(--accent) 90%, transparent);
       transition:
         top 250ms cubic-bezier(0.23, 1, 0.32, 1),
         height 250ms cubic-bezier(0.23, 1, 0.32, 1);
@@ -305,13 +313,13 @@
     transition: color 120ms cubic-bezier(0.23, 1, 0.32, 1);
 
     &:is(:hover, :focus-visible) {
-      color: hsl(var(--sl-color-accent-hsl));
+      color: var(--accent);
     }
 
     /* Links wrapping code chips: accent at rest (so the underline matches
        the chip), flipping to white on hover — the inverse of plain links */
     &:has(> code) {
-      color: hsl(var(--sl-color-accent-hsl));
+      color: var(--accent);
 
       &:is(:hover, :focus-visible) {
         color: var(--color-white-100);
@@ -325,7 +333,7 @@
 
   /* Inline code — bomb.sh gradient chip, tinted by the topic accent */
   .sl-markdown-content code:not(:where(.not-content *)):not(pre *) {
-    --color: hsl(var(--sl-color-accent-hsl));
+    --color: var(--accent);
     font-family: var(--sl-font-mono);
     color: var(--color);
     transition:
@@ -439,21 +447,25 @@
       var(--background) 100%
     );
 
+    /* Every link keeps one weight, so moving the current page never
+       re-wraps or widens a label; hover matches the project switcher */
     a {
       border: 1px solid transparent;
+      border-radius: 6px;
+      font-weight: 400;
+      transition:
+        color 120ms ease-out,
+        background-color 120ms ease-out;
     }
 
     ul.top-level a:not([aria-current="page"]):is(:hover, :focus-visible) {
-      --c-start: hsl(var(--sl-color-accent-hsl) / 100%);
-      --c-end: hsl(var(--sl-color-accent-hsl) / 50%);
-      border-color: var(--sl-color-accent);
-      color: var(--color-gray-100);
-      background: linear-gradient(to right, var(--c-start), var(--c-end));
+      color: var(--heading-highlight);
+      background-color: var(--sl-color-gray-6);
     }
 
     [aria-current="page"] {
-      --c-start: hsl(var(--sl-color-accent-hsl) / 5%);
-      --c-end: hsl(var(--sl-color-accent-hsl) / 30%);
+      --c-start: color-mix(in oklab, var(--accent) 5%, transparent);
+      --c-end: color-mix(in oklab, var(--accent) 30%, transparent);
       color: var(--sl-color-accent);
       background: linear-gradient(to right, var(--c-start), var(--c-end));
       border-color: var(--sl-color-accent);
@@ -561,23 +573,23 @@
   /* Each topic's icon is stored once in --icon and consumed two ways: as a
      `mask-image` filled with solid white at rest (a flat silhouette), and as
      a full-color `background-image` on hover/focus/current. */
-  a[href*="/clack/"] .starlight-sidebar-topics-icon {
+  :is(a[href*="/clack/"] .starlight-sidebar-topics-icon, .starlight-sidebar-topics-icon[data-topic="clack"]) {
     --icon: url("../assets/topics/clack.svg");
   }
 
-  a[href*="/args/"] .starlight-sidebar-topics-icon {
+  :is(a[href*="/args/"] .starlight-sidebar-topics-icon, .starlight-sidebar-topics-icon[data-topic="args"]) {
     --icon: url("../assets/topics/args.svg");
   }
 
-  a[href*="/tab/"] .starlight-sidebar-topics-icon {
+  :is(a[href*="/tab/"] .starlight-sidebar-topics-icon, .starlight-sidebar-topics-icon[data-topic="tab"]) {
     --icon: url("../assets/topics/tab.svg");
   }
 
-  a[href*="/tty/"] .starlight-sidebar-topics-icon {
+  :is(a[href*="/tty/"] .starlight-sidebar-topics-icon, .starlight-sidebar-topics-icon[data-topic="tty"]) {
     --icon: url("../assets/topics/tty.svg");
   }
 
-  a[href*="/router/"] .starlight-sidebar-topics-icon {
+  :is(a[href*="/router/"] .starlight-sidebar-topics-icon, .starlight-sidebar-topics-icon[data-topic="router"]) {
     --icon: url("../assets/topics/router.svg");
   }
 
@@ -662,12 +674,10 @@ ul.starlight-sidebar-topics
 
 /* Run the topics separator on the same horizontal line as the divider under
    the page title, so it reads as one continuous rule across sidebar and
-   content. The min-height mirrors the first content panel's box: mobile-toc
-   bar + panel padding (2 × 1.5rem) + h1 margin (1rem) + one h1 line
-   (--sl-text-6xl × 1.2 line-height), minus the sidebar's own 1rem top
-   padding. Applies wherever the sidebar is visible. */
+   content. Head.astro measures both sides and sets the min-height. Applies
+   wherever the sidebar is visible. */
 @media (min-width: 50rem) {
-  .starlight-sidebar-topics {
+  .topics-switcher {
     display: flex;
     flex-direction: column;
     /* Measured offset set by Head.astro (no static fallback — it would act
@@ -676,16 +686,13 @@ ul.starlight-sidebar-topics
     min-height: var(--topics-rule-offset, auto);
   }
 
-  .starlight-sidebar-topics::after {
+  .topics-switcher::after {
     margin-top: auto;
   }
 
   /* Center the topics between the header and the rule */
-  .starlight-sidebar-topics > li:first-child {
+  .topics-switcher > :is(.starlight-sidebar-topics, .topics-select) {
     margin-top: auto;
-  }
-
-  .starlight-sidebar-topics > li:last-of-type {
     margin-bottom: 1rem;
   }
 
@@ -706,8 +713,7 @@ ul.starlight-sidebar-topics
 
 /* Tablet only: drop the title panel's top padding and the h1's default top
    margin — they only add dead space above the title and force the topics
-   list to stretch further to keep the shared rule aligned. Desktop keeps
-   its larger title spacing. */
+   list to stretch further to keep the shared rule aligned. */
 @media (min-width: 50rem) and (max-width: 71.9375rem) {
   main .content-panel:first-of-type {
     padding-block-start: 0;
@@ -716,4 +722,295 @@ ul.starlight-sidebar-topics
   main h1#_top {
     margin-top: 0;
   }
+}
+
+/* Desktop: a 6rem title row with the h1's line box centered in it */
+@media (min-width: 72rem) {
+  main .content-panel:first-of-type {
+    padding-block: calc(
+      (6rem - var(--sl-text-h1) * var(--sl-line-height-headings)) / 2
+    );
+  }
+
+  main h1#_top {
+    margin-top: 0;
+  }
+}
+
+/* The switcher wrapper owns the separator rule, so it sits in the same place
+   whether the list or the select is showing. */
+.topics-switcher .starlight-sidebar-topics::after {
+  display: none;
+}
+.topics-switcher::after {
+  content: "";
+  display: block;
+  margin-top: 1rem;
+  height: 1px;
+  border-top: 1px solid var(--sl-color-hairline-light);
+}
+
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+/* Registered so `1cap` resolves where it's declared (at the page title's
+   font size) instead of in each element that reads it */
+@property --title-cap {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* Customizable <select> project switcher; the link list stays as the
+   fallback where `appearance: base-select` isn't supported. */
+.topics-select {
+  display: none;
+}
+
+@supports (appearance: base-select) {
+  .topics-switcher .starlight-sidebar-topics {
+    display: none;
+  }
+
+  .topics-select,
+  .topics-select::picker(select) {
+    appearance: base-select;
+  }
+
+  /* The select is the (large) hit target; its inner button is the visible
+     control that carries the hover paint, the chevron, and the picker's
+     anchor. */
+  .topics-select {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
+    color: var(--heading-highlight);
+    font-family: var(--sl-font-heading);
+    font-size: 1.75rem;
+    font-weight: 600;
+    font-feature-settings: "ss01" on, "ss03" on, "ss09" on, "ss10" on, "ss12" on;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &::picker-icon {
+      display: none;
+    }
+
+    & > button {
+      anchor-name: --topics-button;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 0.375rem 0.5rem;
+      border-radius: 6px;
+      font: inherit;
+      color: inherit;
+      transition: background-color 0.15s ease-out;
+    }
+
+    &:hover > button {
+      background-color: var(--sl-color-gray-6);
+    }
+
+    &:is(:active, :open) > button {
+      background-color: var(--sl-color-gray-5);
+    }
+
+    /* The label always carries the current project's accent */
+    & selectedcontent .topics-select-label {
+      color: var(--accent);
+    }
+
+    &:focus-visible > button {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+
+    /* A drawn "+" that turns into an "x" while the picker is open */
+    & > button::after {
+      --stroke: 2px;
+      content: "";
+      flex-shrink: 0;
+      width: 0.5em;
+      height: 0.5em;
+      /* Center on the sidebar group carets below (1.25rem icons pulled
+         0.375rem to the right) */
+      margin-inline-end: calc(0.25rem - 0.25em);
+      background:
+        linear-gradient(currentColor 0 0) center / 100% var(--stroke) no-repeat,
+        linear-gradient(currentColor 0 0) center / var(--stroke) 100% no-repeat;
+      color: var(--sl-color-gray-4);
+      transition:
+        rotate 0.15s ease-out,
+        color 0.15s ease-out;
+    }
+
+    &:is(:hover, :open) > button::after {
+      color: var(--heading-highlight);
+    }
+
+    &:open > button::after {
+      rotate: 45deg;
+    }
+
+    & selectedcontent,
+    & option {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    & selectedcontent {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* The button reflects the current topic in full color */
+    & selectedcontent .starlight-sidebar-topics-icon {
+      mask-image: none;
+      background-color: transparent;
+      background-image: var(--icon);
+      opacity: 1;
+    }
+  }
+
+  /* Wherever the sidebar is visible, the title row and the switcher share
+     a fixed geometry, so the separator meets the title divider and the
+     select's label sits on the title's baseline without measuring (the
+     Head.astro script only runs where base-select is unsupported). Titles
+     that wrap grow their row, and the two rules then part ways.
+
+     Title row: the h1 trimmed to cap-height/baseline and centered in 6rem.
+     Switcher: from the sidebar's 1rem top padding down to that divider,
+     plus its 1px rule, offset by the tablet TOC bar above the title. */
+  @media (min-width: 50rem) {
+    main .content-panel:first-of-type {
+      padding-block: 0;
+    }
+
+    /* The h1 paints its gradient with background-clip: text, which only
+       fills within its box; pad the trimmed box back out so ascenders and
+       descenders keep their fill, and take it back from the margins */
+    main h1#_top {
+      text-box: trim-both cap alphabetic;
+      padding-block: 0.5em;
+      margin-block: calc((6rem - 1cap) / 2 - 0.5em);
+    }
+
+    /* --title-cap resolves 1cap at the h1's font, for the select below */
+    .topics-switcher {
+      height: calc(5rem + 1px + var(--sl-mobile-toc-height, 0rem));
+      font-family: var(--sl-font-heading);
+      font-size: var(--sl-text-h1);
+      --title-cap: 1cap;
+    }
+
+    .topics-switcher::after {
+      margin-top: 0;
+    }
+
+    /* The whole area above the rule is the hit target, bleeding into the
+       sidebar's padding. The label (trimmed to its cap height and centered
+       on the 1.25em icon) lands on the title's baseline, which sits
+       (6rem - title cap) / 2 above the divider. */
+    .topics-switcher > .topics-select {
+      flex: 1;
+      width: auto;
+      align-items: flex-end;
+      margin: -1rem calc(-1 * var(--sl-sidebar-pad-x)) 0;
+      padding-inline: var(--sl-sidebar-pad-x);
+      padding-bottom: calc(
+        (6rem - var(--title-cap)) / 2 - (1.25em - 1cap) / 2 - 0.375rem
+      );
+    }
+
+    .topics-select selectedcontent .topics-select-label {
+      text-box: trim-both cap alphabetic;
+    }
+  }
+
+  .topics-select::picker(select) {
+    font-size: 1.25rem;
+    margin-block: 0.25rem;
+    padding: 0.25rem 0;
+    background: var(--sl-color-bg-nav);
+    border: 1px solid var(--sl-color-hairline-light);
+    border-radius: 0;
+    position-anchor: --topics-button;
+    width: anchor-size(width);
+  }
+
+  .topics-select option {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0;
+    font-weight: 600;
+    color: var(--heading-highlight);
+    cursor: pointer;
+    transition: color 0.15s ease-out;
+
+    &::checkmark {
+      display: none;
+    }
+
+    &:is(:checked, :hover, :focus-visible) {
+      color: var(--topic-accent);
+      background: transparent;
+      outline: none;
+    }
+
+    /* Same nudge as the link list on main */
+    & .topics-select-label {
+      transition:
+        transform 0.15s ease-out,
+        opacity 0.15s ease-out;
+    }
+
+    &:is(:checked, :hover, :focus-visible) .topics-select-label {
+      transform: translateX(3px);
+    }
+
+    /* Selected topic keeps a flush accent bar so it reads apart from hover */
+    &:checked {
+      box-shadow: inset 2px 0 0 var(--topic-accent);
+    }
+
+    &:is(:checked, :hover, :focus-visible) .starlight-sidebar-topics-icon {
+      mask-image: none;
+      background-color: transparent;
+      background-image: var(--icon);
+      opacity: 1;
+    }
+  }
+
+  .topics-select-label {
+    display: inline-block;
+    text-transform: lowercase;
+    line-height: 1.2;
+  }
+}
+
+/* Sidebar group carets match the project switcher's "+": dim until hovered.
+   The caret path only fills the middle of its viewBox, so pull it right to
+   optically match the labels' inset. */
+.sidebar-content summary .caret {
+  margin-inline-end: -0.375rem;
+  color: var(--sl-color-gray-4);
+  transition:
+    transform 0.2s ease-in-out,
+    color 0.15s ease-out;
+}
+
+.sidebar-content summary:hover .caret {
+  color: var(--heading-highlight);
 }

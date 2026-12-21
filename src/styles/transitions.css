@@ -1,0 +1,452 @@
+/* Page transitions. The grid (viewport frame, hatch strip, panel dividers)
+   lives in the root snapshot and holds still; each content region has its
+   own view-transition-name and motion. The hatch strip scrolls on every
+   navigation; while a slow one loads, text fades to skeleton bars and the
+   grid lines pulse. Head.astro toggles the data-vt-* attributes on <html>. */
+
+@property --vt-pulse {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
+@property --vt-skeleton {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
+@property --vt-hatch-mix {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+/* Registered so Head.astro can read it back as a resolved length */
+@property --vt-hatch-tile {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+:root {
+  --vt-accent: var(--accent);
+  --vt-ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* All motion is horizontal: new content enters from the right going
+   forward and from the left going back. A project switch takes its
+   direction from the projects' order instead (Head.astro sets
+   data-vt-project), matching the switcher label (Sidebar.astro). */
+html {
+  --vt-dir: 1;
+}
+
+html[data-astro-transition="back"],
+html[data-vt-project="back"] {
+  --vt-dir: -1;
+}
+
+html[data-vt-project="forward"] {
+  --vt-dir: 1;
+}
+
+/* Regions */
+main .content-panel:first-of-type > .sl-container {
+  view-transition-name: vt-title;
+  view-transition-class: vt-region;
+}
+
+main :nth-child(2 of .content-panel) > .sl-container {
+  view-transition-name: vt-body;
+  view-transition-class: vt-region;
+}
+
+.right-sidebar starlight-toc {
+  view-transition-name: vt-toc;
+  view-transition-class: vt-region;
+}
+
+.sidebar-content sl-sidebar-state-persist > ul {
+  view-transition-name: vt-sidebar;
+  view-transition-class: vt-region;
+}
+
+/* TOC chrome, captured apart from the vt-toc list: the "On this page"
+   heading holds, the rule's height and the marker's position morph to the
+   new page's (the marker created by Head.astro before the snapshot) */
+.right-sidebar starlight-toc h2 {
+  view-transition-name: vt-toc-title;
+}
+
+.right-sidebar starlight-toc .toc-rule {
+  view-transition-name: vt-toc-rule;
+}
+
+.right-sidebar starlight-toc .toc-marker {
+  view-transition-name: vt-toc-marker;
+}
+
+::view-transition-old(vt-toc-title),
+::view-transition-old(vt-toc-rule),
+::view-transition-old(vt-toc-marker) {
+  display: none;
+}
+
+::view-transition-new(vt-toc-title),
+::view-transition-new(vt-toc-rule),
+::view-transition-new(vt-toc-marker) {
+  animation: none;
+}
+
+/* Stretch the line images with their morphing groups */
+::view-transition-new(vt-toc-rule),
+::view-transition-new(vt-toc-marker) {
+  height: 100%;
+}
+
+::view-transition-group(vt-toc-rule),
+::view-transition-group(vt-toc-marker) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--vt-ease);
+}
+
+/* The grid holds: no cross-fade on the root. Settling out of the loading
+   state happens live on the new page (see data-vt-settle below). Snapshot
+   pairs blend with plus-lighter, so a held old snapshot left under the new
+   one doubles every glyph; drop it instead. */
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* Regions change size between pages; show each snapshot at its natural size
+   from the top-left instead of stretching it to the morphing group */
+::view-transition-group(.vt-region) {
+  animation-duration: 0s;
+}
+
+::view-transition-old(.vt-region),
+::view-transition-new(.vt-region) {
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+}
+
+::view-transition-old(.vt-region) {
+  animation: vt-slide-out 120ms ease-in both;
+}
+
+::view-transition-new(vt-title) {
+  animation: vt-slide-in-blur 280ms var(--vt-ease) both;
+}
+
+::view-transition-new(vt-body) {
+  animation: vt-slide-in 260ms var(--vt-ease) 60ms both;
+}
+
+::view-transition-new(vt-toc) {
+  animation: vt-slide-in 220ms var(--vt-ease) 100ms both;
+}
+
+/* Within a project the sidebar holds (only the current-page marker moves),
+   showing just the new snapshot as with the root; switching projects
+   slides the new list in */
+::view-transition-old(vt-sidebar) {
+  display: none;
+}
+
+::view-transition-new(vt-sidebar) {
+  animation: none;
+}
+
+html[data-vt-project]::view-transition-old(vt-sidebar) {
+  display: block;
+  --vt-shift: 12px;
+  animation: vt-slide-out 160ms ease-in both;
+}
+
+html[data-vt-project]::view-transition-new(vt-sidebar) {
+  --vt-shift: 12px;
+  animation: vt-slide-in 280ms var(--vt-ease) 80ms both;
+}
+
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* --vt-shift defaults to 8px; --vt-dir flips the direction */
+@keyframes vt-slide-out {
+  to {
+    opacity: 0;
+    translate: calc(var(--vt-shift, 8px) * var(--vt-dir) * -1) 0;
+  }
+}
+
+@keyframes vt-slide-in {
+  from {
+    opacity: 0;
+    translate: calc(var(--vt-shift, 8px) * var(--vt-dir)) 0;
+  }
+}
+
+@keyframes vt-slide-in-blur {
+  from {
+    opacity: 0;
+    translate: calc(var(--vt-shift, 8px) * var(--vt-dir)) 0;
+    filter: blur(4px);
+  }
+}
+
+/* Loading: the grid lines pulse toward white in a wave that runs right to
+   left with the hatch: header, TOC column, content, sidebar, then the
+   outer frame. Each region runs the same pulse with its own delay and
+   scopes the line tokens to its own --vt-pulse; once the new page is in,
+   each eases back to gray from where it was (--vt-pulse-from-*, set by
+   Head.astro). The site is dark-only, where --c-grid and the hairlines all
+   resolve to --surface-border-fill. */
+body {
+  --vt-wave: 4;
+  --vt-pulse-from: var(--vt-pulse-from-frame, 0%);
+}
+
+header.header {
+  --vt-wave: 0;
+  --vt-pulse-from: var(--vt-pulse-from-header, 0%);
+}
+
+.right-sidebar {
+  --vt-wave: 1;
+  --vt-pulse-from: var(--vt-pulse-from-toc, 0%);
+}
+
+main {
+  --vt-wave: 2;
+  --vt-pulse-from: var(--vt-pulse-from-main, 0%);
+}
+
+.sidebar-pane {
+  --vt-wave: 3;
+  --vt-pulse-from: var(--vt-pulse-from-sidebar, 0%);
+}
+
+:root[data-theme]:is([data-vt-loading], [data-vt-settle])
+  :is(body, header.header, .right-sidebar, main, .sidebar-pane) {
+  --vt-line: color-mix(
+    in oklab,
+    var(--surface-border-fill),
+    var(--heading-highlight) var(--vt-pulse)
+  );
+  --c-grid: var(--vt-line);
+  --sl-color-hairline: var(--vt-line);
+  --sl-color-hairline-light: var(--vt-line);
+  --sl-color-hairline-shade: var(--vt-line);
+}
+
+:root[data-theme][data-vt-loading] {
+  animation: vt-skeleton-in 200ms ease-out forwards;
+}
+
+:root[data-theme][data-vt-loading]
+  :is(body, header.header, .right-sidebar, main, .sidebar-pane) {
+  animation: vt-pulse 1.4s ease-in-out calc(200ms + var(--vt-wave) * 120ms)
+    infinite;
+}
+
+:root[data-theme][data-vt-settle]
+  :is(body, header.header, .right-sidebar, main, .sidebar-pane) {
+  animation: vt-pulse-settle 400ms ease-out forwards;
+}
+
+@keyframes vt-pulse-settle {
+  from {
+    --vt-pulse: var(--vt-pulse-from);
+  }
+  to {
+    --vt-pulse: 0%;
+  }
+}
+
+@keyframes vt-skeleton-in {
+  to {
+    --vt-skeleton: 100%;
+  }
+}
+
+/* A short blip per cycle, so with the per-region delays a band travels
+   across the grid and then rests before the next pass */
+@keyframes vt-pulse {
+  0%,
+  45%,
+  100% {
+    --vt-pulse: 0%;
+  }
+  18% {
+    --vt-pulse: 25%;
+  }
+}
+
+/* Loading: text fades out and Head.astro draws a .vt-bar over each line
+   box, so the skeleton keeps the text's rag. Keep this selector in sync
+   with SKELETON_TARGETS there. */
+:root[data-vt-loading]
+  :is(
+    main h1#_top,
+    main
+      .sl-markdown-content
+      :is(p, li:not([role="presentation"]), h2, h3, h4, h5, h6, dt, dd, th, td),
+    .right-sidebar starlight-toc :is(h2, a)
+  ) {
+  /* Headings paint gradient text via background-clip: text and a
+     transparent text fill (the h1 adds a stroke); drop all of it */
+  position: relative;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke-color: transparent;
+  background-image: none;
+  transition:
+    color 200ms ease-out,
+    -webkit-text-stroke-color 200ms ease-out;
+
+  /* Inline code and links carry their own fills and gradient highlights */
+  & *:not(.vt-bar),
+  &::marker {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    background-color: transparent;
+    background-image: none;
+    border-color: transparent;
+    transition:
+      color 200ms ease-out,
+      background-color 200ms ease-out,
+      border-color 200ms ease-out;
+  }
+}
+
+.vt-bar {
+  display: none;
+}
+
+:root[data-vt-loading] .vt-bar {
+  display: block;
+  position: absolute;
+  border-radius: 3px;
+  /* Fades out along the line; the pulse brightens its head */
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--sl-color-gray-6), var(--sl-color-gray-5) calc(var(--vt-pulse) * 4)),
+    transparent
+  );
+  opacity: var(--vt-skeleton);
+  pointer-events: none;
+}
+
+:root[data-vt-loading] main :is(.expressive-code, img, svg, starlight-tabs [role="tablist"]) {
+  opacity: 0.2;
+  transition: opacity 200ms ease-out;
+}
+
+/* Navigating: the hatch strip scrolls right to left like an indeterminate
+   progress bar on every navigation, and takes the destination project's
+   accent (--vt-hatch-color) only when the project changes. A 45° stripe
+   pattern with a 6px + 1px period repeats seamlessly in a square tile of
+   (period × √2), so it scrolls one tile per cycle. The tile size applies at
+   rest too, so starting to scroll doesn't jump. --vt-hatch-base carries the
+   resting offset across pages (Head.astro). */
+header.header::after {
+  --vt-hatch-tile: calc((6px + var(--s-grid-width)) * 1.41421356);
+  --c-grid-muted: color-mix(
+    in oklab,
+    var(--color-gray-90),
+    var(--vt-hatch-color, var(--vt-accent)) var(--vt-hatch-mix)
+  );
+  background-size: var(--vt-hatch-tile) var(--vt-hatch-tile);
+  background-position-x: var(--vt-hatch-base, 0px);
+}
+
+:root[data-vt-navigating] header.header::after {
+  animation: vt-hatch-scroll 500ms linear infinite;
+}
+
+:root[data-vt-navigating][data-vt-hatch-accent] header.header::after {
+  animation:
+    vt-hatch-accent 200ms ease-out forwards,
+    vt-hatch-scroll 500ms linear infinite;
+}
+
+@keyframes vt-hatch-accent {
+  to {
+    --vt-hatch-mix: 100%;
+  }
+}
+
+@keyframes vt-hatch-scroll {
+  from {
+    background-position-x: var(--vt-hatch-base, 0px);
+  }
+  to {
+    background-position-x: calc(var(--vt-hatch-base, 0px) - var(--vt-hatch-tile));
+  }
+}
+
+/* Settle: coast from where the scroll was (--vt-hatch-from) to a stop half a
+   tile further on, fading any accent back to gray. Ease-out-cubic starts at
+   ~3× the average speed, so half a tile over 750ms leaves at the scroll's
+   own ~20px/s. */
+:root[data-vt-settle] header.header::after {
+  animation: vt-hatch-settle 750ms cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+
+@keyframes vt-hatch-settle {
+  from {
+    background-position-x: var(--vt-hatch-from);
+    --vt-hatch-mix: var(--vt-hatch-mix-from, 0%);
+  }
+  to {
+    background-position-x: var(--vt-hatch-base);
+    --vt-hatch-mix: 0%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(.vt-region),
+  html[data-vt-project]::view-transition-new(vt-sidebar) {
+    animation: vt-in 160ms ease-out both;
+  }
+
+  ::view-transition-old(.vt-region),
+  html[data-vt-project]::view-transition-old(vt-sidebar) {
+    animation: vt-out 120ms ease-out both;
+  }
+
+  :root[data-theme][data-vt-loading]
+    :is(body, header.header, .right-sidebar, main, .sidebar-pane) {
+    animation: none;
+    --vt-pulse: 15%;
+  }
+
+  :root[data-vt-navigating] header.header::after {
+    animation: none;
+  }
+
+  :root[data-vt-navigating][data-vt-hatch-accent] header.header::after {
+    animation: vt-hatch-accent 200ms ease-out forwards;
+  }
+
+  :root[data-theme][data-vt-settle]
+    :is(body, header.header, .right-sidebar, main, .sidebar-pane),
+  :root[data-vt-settle] header.header::after {
+    animation-duration: 200ms;
+  }
+}
