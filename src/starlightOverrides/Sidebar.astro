@@ -40,10 +40,8 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 <Default><slot /></Default>
 
 <script>
-	import { navigate } from "astro:transitions/client";
 	import { animateAccent } from "../lib/accent.ts";
 
-	// Delegated so it survives the sidebar being swapped on navigation.
 	document.addEventListener("change", (event) => {
 		const select = event.target;
 		if (!(select instanceof HTMLSelectElement) || select.id !== "topics-select")
@@ -61,7 +59,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 			);
 		}
 		slideLabel(select);
-		navigate(select.value);
+		location.assign(select.value);
 	});
 
 	// Slide the new label in from the side of the chosen project, matching

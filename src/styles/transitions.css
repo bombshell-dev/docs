@@ -1,3 +1,7 @@
+@view-transition {
+  navigation: auto;
+}
+
 /* Page transitions. The grid (viewport frame, hatch strip, panel dividers)
    lives in the root snapshot and holds still; each content region has its
    own view-transition-name and motion. The hatch strip scrolls on every
@@ -36,18 +40,18 @@
 
 /* All motion is horizontal: new content enters from the right going
    forward and from the left going back. A project switch takes its
-   direction from the projects' order instead (Head.astro sets
-   data-vt-project), matching the switcher label (Sidebar.astro). */
+   direction from the projects' order instead (Head.astro sets the
+   project-forward/project-back transition types), matching the switcher
+   label (Sidebar.astro). */
 html {
   --vt-dir: 1;
 }
 
-html[data-astro-transition="back"],
-html[data-vt-project="back"] {
+html:active-view-transition-type(back, project-back) {
   --vt-dir: -1;
 }
 
-html[data-vt-project="forward"] {
+html:active-view-transition-type(project-forward) {
   --vt-dir: 1;
 }
 
@@ -163,13 +167,13 @@ main :nth-child(2 of .content-panel) > .sl-container {
   animation: none;
 }
 
-html[data-vt-project]::view-transition-old(vt-sidebar) {
+html:active-view-transition-type(project-forward, project-back)::view-transition-old(vt-sidebar) {
   display: block;
   --vt-shift: 12px;
   animation: vt-slide-out 160ms ease-in both;
 }
 
-html[data-vt-project]::view-transition-new(vt-sidebar) {
+html:active-view-transition-type(project-forward, project-back)::view-transition-new(vt-sidebar) {
   --vt-shift: 12px;
   animation: vt-slide-in 280ms var(--vt-ease) 80ms both;
 }
@@ -421,12 +425,12 @@ header.header::after {
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-new(.vt-region),
-  html[data-vt-project]::view-transition-new(vt-sidebar) {
+  html:active-view-transition-type(project-forward, project-back)::view-transition-new(vt-sidebar) {
     animation: vt-in 160ms ease-out both;
   }
 
   ::view-transition-old(.vt-region),
-  html[data-vt-project]::view-transition-old(vt-sidebar) {
+  html:active-view-transition-type(project-forward, project-back)::view-transition-old(vt-sidebar) {
     animation: vt-out 120ms ease-out both;
   }
 
