@@ -166,6 +166,38 @@ const markdownHref =
 	}
 	window.addEventListener("resize", clampSearch);
 
+	// Expressive Code links its stylesheet from the body, ahead of the first
+	// code block. The client router replaces the body wholesale, so every
+	// navigation removes and re-adds that <link>, and adding or removing a
+	// stylesheet link makes Chromium rebuild every @font-face: text flashes
+	// in fallback fonts while they reload. Hoist those links into <head>,
+	// where the router keeps links whose href matches, and keep carrying
+	// them to pages without code blocks so they never come and go.
+	const HOISTED = "data-hoisted-stylesheet";
+	function hoistStylesheets(doc: Document, carry: Element[] = []) {
+		const hasLink = (href: string | null) =>
+			doc.head.querySelector(`link[rel=stylesheet][href="${CSS.escape(href ?? "")}"]`);
+		for (const link of doc.body.querySelectorAll("link[rel=stylesheet]")) {
+			if (hasLink(link.getAttribute("href"))) link.remove();
+			else {
+				link.setAttribute(HOISTED, "");
+				// moveBefore keeps the sheet attached, so the first hoist
+				// doesn't trigger the rebuild either (where supported)
+				if ("moveBefore" in doc.head) (doc.head as any).moveBefore(link, null);
+				else doc.head.append(link);
+			}
+		}
+		for (const link of carry) {
+			if (!hasLink(link.getAttribute("href"))) doc.head.append(link.cloneNode());
+		}
+	}
+	hoistStylesheets(document);
+	document.addEventListener("astro:before-swap", (event) => {
+		hoistStylesheets(event.newDocument, [
+			...document.head.querySelectorAll(`link[${HOISTED}]`),
+		]);
+	});
+
 	// Page transition state for transitions.css. The hatch scrolls from the
 	// start of every navigation (data-vt-navigating) and turns the destination
 	// project's accent when the project changes; the skeleton/pulse only shows
