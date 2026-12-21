@@ -180,7 +180,7 @@ const markdownHref =
 	// Text the skeleton replaces; keep in sync with transitions.css.
 	const SKELETON_TARGETS = [
 		"main h1#_top",
-		"main .sl-markdown-content :is(p, li, h2, h3, h4, h5, h6, dt, dd, th, td)",
+		'main .sl-markdown-content :is(p, li:not([role="presentation"]), h2, h3, h4, h5, h6, dt, dd, th, td)',
 		".right-sidebar starlight-toc :is(h2, a)",
 	].join();
 
@@ -208,8 +208,10 @@ const markdownHref =
 				}
 			}
 
+			// Half the font size reads as a line of text without turning
+			// headings into slabs
+			const height = Math.min(parseFloat(getComputedStyle(el).fontSize) * 0.5, 14);
 			for (const line of lines) {
-				const height = (line.bottom - line.top) * 0.5;
 				const bar = document.createElement("span");
 				bar.className = "vt-bar";
 				bar.setAttribute("aria-hidden", "true");

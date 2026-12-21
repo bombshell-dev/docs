@@ -303,7 +303,9 @@ main {
 :root[data-vt-loading]
   :is(
     main h1#_top,
-    main .sl-markdown-content :is(p, li, h2, h3, h4, h5, h6, dt, dd, th, td),
+    main
+      .sl-markdown-content
+      :is(p, li:not([role="presentation"]), h2, h3, h4, h5, h6, dt, dd, th, td),
     .right-sidebar starlight-toc :is(h2, a)
   ) {
   /* Headings paint gradient text via background-clip: text and a
@@ -340,16 +342,17 @@ main {
   display: block;
   position: absolute;
   border-radius: 3px;
+  /* Fades out along the line; the pulse brightens its head */
   background: linear-gradient(
     90deg,
-    color-mix(in oklab, var(--sl-color-gray-5), var(--sl-color-gray-4) var(--vt-pulse)),
-    var(--sl-color-gray-6)
+    color-mix(in oklab, var(--sl-color-gray-6), var(--sl-color-gray-5) calc(var(--vt-pulse) * 4)),
+    transparent
   );
   opacity: var(--vt-skeleton);
   pointer-events: none;
 }
 
-:root[data-vt-loading] main :is(.expressive-code, img, svg) {
+:root[data-vt-loading] main :is(.expressive-code, img, svg, starlight-tabs [role="tablist"]) {
   opacity: 0.2;
   transition: opacity 200ms ease-out;
 }
