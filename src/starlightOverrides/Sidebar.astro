@@ -40,10 +40,8 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 <Default><slot /></Default>
 
 <script>
-	import { navigate } from "astro:transitions/client";
 	import { animateAccent } from "../lib/accent.ts";
 
-	// Delegated so it survives the sidebar being swapped on navigation.
 	document.addEventListener("change", (event) => {
 		const select = event.target;
 		if (!(select instanceof HTMLSelectElement) || select.id !== "topics-select")
@@ -61,7 +59,19 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 			);
 		}
 		slideLabel(select);
-		navigate(select.value);
+		location.assign(select.value);
+	});
+
+	// Coming back through the back/forward cache restores the switcher as it
+	// was left: set to the next page's project, with its accent held there.
+	// Put it back on this page's project.
+	addEventListener("pageshow", (event) => {
+		if (!event.persisted) return;
+		const select = document.querySelector<HTMLSelectElement>("#topics-select");
+		if (!select) return;
+		for (const animation of select.getAnimations({ subtree: true })) animation.cancel();
+		const current = [...select.options].find((o) => o.defaultSelected);
+		if (current) select.value = current.value;
 	});
 
 	// Slide the new label in from the side of the chosen project, matching

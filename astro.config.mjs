@@ -18,6 +18,10 @@ export default defineConfig({
 	site: "https://bomb.sh/",
 	base: "/docs",
 	outDir: "./dist/docs/",
+	// Navigations are full page loads with cross-document view transitions;
+	// prerender links on hover so they land instantly where supported
+	prefetch: { prefetchAll: true, defaultStrategy: "hover" },
+	experimental: { clientPrerender: true },
 	server: {
 		headers: {
 			'Cross-Origin-Embedder-Policy': 'require-corp',
