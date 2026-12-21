@@ -738,6 +738,14 @@ ul.starlight-sidebar-topics
   border-top: 1px solid var(--sl-color-hairline-light);
 }
 
+/* Registered so `1cap` resolves where it's declared (at the page title's
+   font size) instead of in each element that reads it */
+@property --title-cap {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 /* Customizable <select> project switcher; the link list stays as the
    fallback where `appearance: base-select` isn't supported. */
 .topics-select {
@@ -859,20 +867,58 @@ ul.starlight-sidebar-topics
     }
   }
 
-  /* The whole area above the rule is the hit target, bleeding into the
-     sidebar's padding. Head.astro sets the select's padding-bottom so the
-     button's label shares the page title's baseline. */
+  /* Wherever the sidebar is visible, the title row and the switcher share
+     a fixed geometry, so the separator meets the title divider and the
+     select's label sits on the title's baseline without measuring (the
+     Head.astro script only runs where base-select is unsupported). Titles
+     that wrap grow their row, and the two rules then part ways.
+
+     Title row: the h1 trimmed to cap-height/baseline and centered in 6rem.
+     Switcher: from the sidebar's 1rem top padding down to that divider,
+     plus its 1px rule, offset by the tablet TOC bar above the title. */
   @media (min-width: 50rem) {
+    main .content-panel:first-of-type {
+      padding-block: 0;
+    }
+
+    /* The h1 paints its gradient with background-clip: text, which only
+       fills within its box; pad the trimmed box back out so ascenders and
+       descenders keep their fill, and take it back from the margins */
+    main h1#_top {
+      text-box: trim-both cap alphabetic;
+      padding-block: 0.5em;
+      margin-block: calc((6rem - 1cap) / 2 - 0.5em);
+    }
+
+    /* --title-cap resolves 1cap at the h1's font, for the select below */
+    .topics-switcher {
+      height: calc(5rem + 1px + var(--sl-mobile-toc-height, 0rem));
+      font-family: var(--sl-font-heading);
+      font-size: var(--sl-text-h1);
+      --title-cap: 1cap;
+    }
+
+    .topics-switcher::after {
+      margin-top: 0;
+    }
+
+    /* The whole area above the rule is the hit target, bleeding into the
+       sidebar's padding. The label (trimmed to its cap height and centered
+       on the 1.25em icon) lands on the title's baseline, which sits
+       (6rem - title cap) / 2 above the divider. */
     .topics-switcher > .topics-select {
       flex: 1;
       width: auto;
       align-items: flex-end;
       margin: -1rem calc(-1 * var(--sl-sidebar-pad-x)) 0;
       padding-inline: var(--sl-sidebar-pad-x);
+      padding-bottom: calc(
+        (6rem - var(--title-cap)) / 2 - (1.25em - 1cap) / 2 - 0.375rem
+      );
     }
 
-    .topics-switcher:has(> .topics-select)::after {
-      margin-top: 0;
+    .topics-select selectedcontent .topics-select-label {
+      text-box: trim-both cap alphabetic;
     }
   }
 
