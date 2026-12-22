@@ -7,14 +7,10 @@ import { defaultUpstream, type Upstream } from "./upstream.ts";
 export interface AppOptions {
 	/** Fetches from the docs assets Worker. */
 	upstream?: Upstream;
-	/** Handles non-docs requests. */
-	passthrough?: (request: Request) => Promise<Response>;
 }
 
 export function createApp(options: AppOptions = {}) {
 	const upstream = options.upstream ?? defaultUpstream;
-	const passthrough =
-		options.passthrough ?? ((request: Request) => fetch(request));
 
 	const app = new Hono();
 	for (const path of ["/docs", "/docs/*"]) {
@@ -22,6 +18,9 @@ export function createApp(options: AppOptions = {}) {
 		app.use(path, markdownNegotiation(upstream));
 		app.all(path, docsProxy(upstream));
 	}
-	app.all("*", (c) => passthrough(c.req.raw));
+	// The Worker's only route is bomb.sh/docs*, so anything else is a path
+	// like /docsfoo. Serve the docs 404 rather than fetching it from the zone,
+	// which under global_fetch_strictly_public would route back here.
+	app.all("*", docsProxy(upstream));
 	return app;
 }

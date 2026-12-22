@@ -10,8 +10,6 @@ function appWith(handler: (url: URL) => Response | undefined) {
 			calls.push(url);
 			return handler(url) ?? new Response("not found", { status: 404 });
 		},
-		passthrough: async (request) =>
-			new Response(`passthrough:${request.url}`),
 	});
 	return { app, calls };
 }
@@ -137,11 +135,16 @@ test("does not negotiate asset paths", async () => {
 	assert.equal(calls[0].href, "https://docs.bomb.sh/docs/og-docs.png");
 });
 
-test("passes non-docs requests through untouched", async () => {
-	const { app, calls } = appWith(() => undefined);
-	const res = await app.request("https://bomb.sh/other");
-	assert.equal(await res.text(), "passthrough:https://bomb.sh/other");
-	assert.equal(calls.length, 0);
+test("serves the docs 404 for other paths on the route", async () => {
+	const { app, calls } = appWith((url) =>
+		url.pathname === "/docs/404.html"
+			? new Response("<html>404</html>", { headers: { "Content-Type": "text/html" } })
+			: undefined,
+	);
+	const res = await app.request("https://bomb.sh/docsfoo");
+	assert.equal(res.status, 404);
+	assert.equal(await res.text(), "<html>404</html>");
+	assert.equal(calls[0].href, "https://docs.bomb.sh/docsfoo");
 });
 
 test("compares ETags weakly, ignoring the W/ prefix", async () => {
