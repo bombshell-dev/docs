@@ -1,5 +1,9 @@
 {
 	"name": "bombsh-docs-router",
 	"main": "src/index.ts",
-	"compatibility_date": "2025-03-23"
+	"compatibility_date": "2025-03-23",
+	// Fetch the docs Worker over its public URL, as a visitor would. Without
+	// this, a branch preview's same-account fetch to the docs preview's
+	// workers.dev URL fails with error 1042.
+	"compatibility_flags": ["global_fetch_strictly_public"]
 }
